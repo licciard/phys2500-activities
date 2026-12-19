@@ -4,22 +4,32 @@ Phone app for the tutorial activities of PHYS 2500, Intermediate Classical Mecha
 (University of Windsor, Winter 2027). It is a web app that installs from the browser and
 works offline.
 
+## Layout
+
+- `index.html`: front page, https://licciard.github.io/phys2500-activities/
+- `phone/`: the phone app (installable, offline), https://licciard.github.io/phys2500-activities/phone/
+- `pc/`: the full-size versions for a computer or tablet, one folder per activity
+  (`pc/net-force/`, `pc/vector-magnets/`, `pc/helix-lab/`), each a single `index.html`.
+- `sw.js` (top level): only removes the old offline cache from phones that installed the app
+  when it lived at the top level. Leave it in place.
+
 ## Install on a phone
 
-1. Open https://licciard.github.io/phys2500-activities/ on the phone.
+1. Open https://licciard.github.io/phys2500-activities/phone/ on the phone.
 2. Android (Chrome): menu, then "Add to Home screen", then "Install".
    iPhone (Safari): Share, then "Add to Home Screen".
 
-## Files
+## Files of the phone app (`phone/`)
 
 - `index.html`: screens and styles.
 - `netforce-data.js`: Net Force missions, cards and rules (same content as the printed game, version 1).
 - `netforce.js`: Net Force phone interface and rules engine.
 - `shell.js`: navigation between screens; registers the offline cache.
-- `sw.js`: offline cache. **Change `VERSION` in this file whenever any file changes**, or installed phones keep the old copy.
+- `sw.js`: offline cache. **Change `VERSION` in this file whenever any file in `phone/` changes**, or installed phones keep the old copy.
 - `manifest.webmanifest`, `icons/`: app name and icon.
 - `vendor/`: KaTeX 0.16.9 and the fonts (Barlow Condensed, IBM Plex Sans, IBM Plex Mono), bundled for offline use.
 
-## Publish (once)
+## Keeping the two versions in step
 
-Repository Settings, then Pages, then "Deploy from a branch", branch `main`, folder `/ (root)`.
+Net Force exists twice: `phone/netforce-data.js` and inside `pc/net-force/index.html`. A change
+to a card or a mission must be made in both, and in the printed game (`NetForce_v1.tex`).
