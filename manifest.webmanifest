@@ -1,0 +1,29 @@
+{
+ "name": "PHYS 2500 Activities",
+ "short_name": "PHYS 2500",
+ "description": "Tutorial activities for PHYS 2500, Intermediate Classical Mechanics, University of Windsor.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0A1122",
+ "theme_color": "#0A1122",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
