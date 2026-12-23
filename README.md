@@ -10,6 +10,10 @@ works offline.
 - `phone/`: the phone app (installable, offline), https://licciard.github.io/phys2500-activities/phone/
 - `pc/`: the full-size versions for a computer or tablet, one folder per activity
   (`pc/net-force/`, `pc/vector-magnets/`, `pc/helix-lab/`), each a single `index.html`.
+- `pc/the-last-delivery/`: *The Last Delivery*, an optional point-and-click adventure (scene 1,
+  "Essex Hall, 11:02 p.m."), https://licciard.github.io/phys2500-activities/pc/the-last-delivery/.
+  One self-contained `index.html`: no other files, works offline when saved to disk, and keeps
+  its progress in the player's own browser.
 - `sw.js` (top level): only removes the old offline cache from phones that installed the app
   when it lived at the top level. Leave it in place.
 

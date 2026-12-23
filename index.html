@@ -41,6 +41,7 @@ section{margin-top:40px}
 .at{display:block;color:var(--dim);font-size:15.5px;line-height:1.4;margin-top:3px}
 .open{border:1px solid var(--line);border-radius:999px;padding:10px 16px;font:600 15px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .row:hover .open{border-color:var(--gold);color:var(--gold)}
+.note{color:var(--dim);font-size:15.5px;margin-top:14px;max-width:62ch}
 @media (max-width:560px){.phone{grid-template-columns:1fr}.row{grid-template-columns:64px 1fr}.open{display:none}.wk{font-size:28px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -80,6 +81,17 @@ section{margin-top:40px}
         <span><span class="an">Net Force</span><span class="at">A cooperative game on Newton's laws. Every check with Mission Control costs oxygen.</span></span>
         <span class="open">Open</span></a>
     </div>
+  </section>
+
+  <section id="game" aria-labelledby="gm">
+    <h2 id="gm">Just for fun</h2>
+    <div class="list">
+      <a class="row" style="--ac:var(--gold)" href="pc/the-last-delivery/">
+        <span class="wk"><small>Scene</small>1</span>
+        <span><span class="an">The Last Delivery</span><span class="at">A point-and-click adventure: get a sealed package out of Essex Hall before midnight. Optional, not graded.</span></span>
+        <span class="open">Play</span></a>
+    </div>
+    <p class="note">Plays in the browser on a computer, tablet or phone. To play without a connection, <a href="pc/the-last-delivery/index.html" download="the-last-delivery.html">download the game</a> (one file) and open it.</p>
   </section>
 </div>
 </body>
