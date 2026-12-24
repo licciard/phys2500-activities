@@ -10,6 +10,11 @@ works offline.
 - `phone/`: the phone app (installable, offline), https://licciard.github.io/phys2500-activities/phone/
 - `pc/`: the full-size versions for a computer or tablet, one folder per activity
   (`pc/net-force/`, `pc/vector-magnets/`, `pc/helix-lab/`), each a single `index.html`.
+- `pc/canadarm-lab/`: *Canadarm Lab*, the Lecture 1 activity (the station's robot arm, flown by
+  typing the elbow and wrist vectors), https://licciard.github.io/phys2500-activities/pc/canadarm-lab/.
+  `index.html` plus `fonts/`: the slides' typeface, CMU Sans Serif, with its licence (`OFL.txt`).
+  Keep the folder together. The Earth is drawn with WebGL; without it the page shows a plain
+  blue Earth and works the same.
 - `pc/the-last-delivery/`: *The Last Delivery*, an optional point-and-click adventure (scene 1,
   "Essex Hall, 11:02 p.m."), https://licciard.github.io/phys2500-activities/pc/the-last-delivery/.
   One self-contained `index.html`: no other files, works offline when saved to disk, and keeps

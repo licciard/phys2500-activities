@@ -1,6 +1,6 @@
 /* Offline cache for the installed app. Change VERSION whenever a file changes,
    so phones pick up the new files the next time the app opens online. */
-const VERSION = "phys2500-phone-v0.1.1";
+const VERSION = "phys2500-phone-v0.1.2";
 const FILES = ["./",
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
