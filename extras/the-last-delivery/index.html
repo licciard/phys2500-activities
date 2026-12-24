@@ -1,0 +1,2775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last Delivery</title>
+<meta name="claude:search" content="The Last Delivery is a pixel-art point-and-click adventure game in the style of 1990s adventures, set at night in Essex Hall, a physics building in Windsor, across the river from Detroit. The player walks a student courier through three rooms, picks up and uses objects, and solves three mechanics puzzles about a pendulum, falling objects and fall time, with hints from a grumpy robot. Dark night palette, a pixel-art scene with verbs and an inventory bar underneath, and a short how-to-play card at the start.">
+<style>
+:root{
+  /* One visual world: a winter night. Layout: scene on top, control strip of the same width below. */
+  --ink:#0b0d14; --panel:#141b33; --panel-hi:#1f2a4d; --edge:#2f3f73;
+  --gold:#f0b93a; --text:#e8ecf4; --dim:#8f9bbd; --alert:#e06a4f;
+  --mono:ui-monospace,"Cascadia Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--text);font:14px/1.45 var(--mono);overflow-x:hidden}
+#game{box-sizing:border-box;margin:0 auto;padding:8px 8px 16px;width:656px;max-width:100%}
+#stage{position:relative;line-height:0;border:2px solid var(--edge);background:#000}
+#scene{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:manipulation;cursor:crosshair;-webkit-tap-highlight-color:transparent}
+canvas.pix{image-rendering:pixelated;image-rendering:crisp-edges;display:block;pointer-events:none}
+#bar{display:flex;justify-content:space-between;align-items:center;gap:8px;height:20px;overflow:hidden;padding:5px 8px;background:var(--panel);border:2px solid var(--edge);border-top:0}
+.narrow #bar{height:40px}
+.panel{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;padding:6px;background:var(--panel);border:2px solid var(--edge);border-top:0}
+.panel[hidden],#menu[hidden]{display:none}
+.b{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:4px 8px;margin:0;
+  background:var(--panel-hi);color:var(--text);border:2px solid var(--edge);border-bottom-width:4px;border-radius:0;font:inherit;cursor:pointer;touch-action:manipulation}
+.b:hover{border-color:var(--gold)}
+.b:active{border-bottom-width:2px;margin-top:2px}
+.b:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.b[aria-pressed="true"]{background:var(--edge);border-color:var(--gold)}
+.b:disabled{opacity:.45;cursor:default}
+#verbs{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1 1 190px}
+#inv{display:grid;grid-template-columns:repeat(4,40px);gap:4px;flex:0 0 auto}
+#sys{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1 1 150px}
+.slot{width:40px;height:34px;min-height:34px;padding:0}
+.slot canvas{width:32px;height:32px}
+.slot:empty{cursor:default;opacity:.55}
+#choices{flex-direction:column;flex-wrap:nowrap;gap:4px}
+#choices .b{justify-content:flex-start;text-align:left;min-height:28px}
+.row{display:flex;align-items:center;gap:6px;flex:1 1 100%;flex-wrap:wrap}
+.row .val{flex:1 1 150px;display:flex;justify-content:center;align-items:center;min-height:30px;background:var(--ink);border:2px solid var(--edge)}
+.step{width:38px;padding:0}
+.digit{display:flex;flex-direction:column;gap:3px;align-items:stretch}
+.digit .val{flex:0 0 auto;width:52px;height:40px}
+#lock{justify-content:center}
+#caption{margin:0;padding:6px 8px;min-height:2.9em;background:var(--panel);border:2px solid var(--edge);border-top:0;font:600 14px/1.4 var(--mono);text-wrap:pretty}
+#caption b{color:var(--gold);font-weight:700}
+.big #caption{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#menu{position:absolute;inset:0;z-index:5;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:12px 14px;overflow:auto;background:rgba(11,13,20,.94);line-height:1.45;font-size:13px}
+#menu h2{margin:0;font-size:14px;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
+#menu p{margin:0;max-width:62ch}
+#menu .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+#menu .b{font-size:13px}
+/* short, wide screens (a phone on its side): controls go beside the scene */
+.side #game{display:flex;align-items:flex-start}
+.side #stage{flex:0 0 auto}
+.side #hud{flex:1 1 0;min-width:0}
+.side #bar{flex-direction:column;align-items:flex-start;justify-content:flex-start;height:62px;border-top:2px solid var(--edge);border-left:0}
+.side .panel{border-left:0;gap:6px}
+.side .b{padding:4px 3px}
+.side #verbs,.side #sys{flex:1 1 100%}
+.side #inv{grid-template-columns:repeat(4,1fr);flex:1 1 100%}
+.side .slot{width:auto}
+@media (max-width:420px){#inv{grid-template-columns:repeat(8,1fr);flex:1 1 100%}.slot{width:auto}#menu{font-size:12px;padding:8px}}
+</style>
+</head>
+<body>
+<main id="game">
+  <div id="stage">
+    <canvas id="scene" width="640" height="360" role="img" aria-label="The Last Delivery: game scene. What happens is also written in the line below the controls."></canvas>
+    <div id="menu" hidden>
+      <h2>How to play</h2>
+      <p>Click or tap a thing to do the obvious thing with it. Click the floor to walk there.</p>
+      <p>For anything else, pick a verb first: Look at, Pick up, Use or Talk to.</p>
+      <p>To use something you carry, click it in your pockets (the squares under the picture), then click a thing in the room.</p>
+      <p>Stuck? HINT asks the robot, three hints per problem, each less vague. SCAN marks what you can click.</p>
+      <p>A click or the space bar skips a line of talk. No try is ever fatal, and your progress saves itself, in this browser only. Nothing is sent anywhere.</p>
+      <p>Keys: 1 to 4 pick a verb, the left and right arrows step through the things in the room, Enter acts on the one marked, Esc cancels.</p>
+      <div class="btns">
+        <button class="b" id="m-close" type="button">Back to the game</button>
+        <button class="b" id="m-text" type="button">Lines move on by themselves</button>
+        <button class="b" id="m-reset" type="button">Start over</button>
+      </div>
+    </div>
+  </div>
+  <div id="hud">
+    <div id="bar"><canvas class="pix" id="sentence" width="1" height="9"></canvas><canvas class="pix" id="clock" width="1" height="9"></canvas></div>
+    <div class="panel" id="main">
+      <div id="verbs"></div>
+      <div id="inv"></div>
+      <div id="sys"></div>
+    </div>
+    <div class="panel" id="choices" hidden></div>
+    <div class="panel" id="toy" hidden>
+      <div class="row"><button class="b step" id="toy-v-dn" type="button" aria-label="Throw the ball more gently"></button><div class="val" id="toy-v" aria-live="polite"></div><button class="b step" id="toy-v-up" type="button" aria-label="Throw the ball harder"></button></div>
+      <div class="row"><button class="b step" id="toy-d-dn" type="button" aria-label="Let go of the ball earlier"></button><div class="val" id="toy-d" aria-live="polite"></div><button class="b step" id="toy-d-up" type="button" aria-label="Let go of the ball later"></button></div>
+      <div class="row"><button class="b" id="toy-go" type="button" style="flex:2 1 160px"></button><button class="b" id="toy-no" type="button" style="flex:1 1 100px"></button></div>
+    </div>
+    <div class="panel" id="lock" hidden>
+      <div class="digit"><button class="b" id="lk-u0" type="button" aria-label="First dial up"></button><div class="val" id="lk-0"></div><button class="b" id="lk-d0" type="button" aria-label="First dial down"></button></div>
+      <div class="digit"><button class="b" id="lk-u1" type="button" aria-label="Second dial up"></button><div class="val" id="lk-1"></div><button class="b" id="lk-d1" type="button" aria-label="Second dial down"></button></div>
+      <div class="digit"><button class="b" id="lk-u2" type="button" aria-label="Third dial up"></button><div class="val" id="lk-2"></div><button class="b" id="lk-d2" type="button" aria-label="Third dial down"></button></div>
+      <div class="digit" style="justify-content:center;gap:6px"><button class="b" id="lk-try" type="button"></button><button class="b" id="lk-no" type="button"></button></div>
+    </div>
+    <div class="panel" id="back" hidden><button class="b" id="back-btn" type="button" style="flex:1"></button></div>
+  </div>
+  <p id="caption" aria-live="polite"></p>
+</main>
+<script>
+'use strict';
+/* =====================================================================
+   THE LAST DELIVERY  ·  first scene: "Essex Hall, 11:02 p.m."
+   A point-and-click adventure for PHYS 2500 (University of Windsor).
+   One file, no external assets, nothing sent anywhere.
+   Everything is drawn in code, in pixel art, on a 640 x 360 canvas.
+
+   Names are invented and live here so they are easy to change.
+   ===================================================================== */
+const NAMES = {
+  hero: 'Sam',                 // the player character (no gender stated anywhere)
+  robot: 'VERNIER',            // the club's robot
+  guard: 'Marge',              // night security
+  company: 'Tachyon Couriers'  // invented courier outfit
+};
+
+const W = 320, H = 180;          // the scene, in units: all positions in this file are in these
+const K = 2;                     // canvas pixels per unit: the scene is drawn at 640 x 360
+const U = 1 / K;                 // one canvas pixel, in units (fine detail is drawn in halves)
+const SAVE_KEY = 'the-last-delivery.essex-hall.v1';
+
+/* ---------- palette (letters are used by the sprite maps) ---------- */
+const C = {
+  k:'#0b0d14', K:'#1b1e2b', n:'#141b33', N:'#1f2a4d', b:'#2f3f73', B:'#3f5fa8', c:'#6c8fd6', C:'#a9c6f2',
+  g:'#2a2d36', G:'#454a57', s:'#6b7180', S:'#9aa1ad', w:'#c9cfd6', W:'#eef1f2',
+  r:'#7a2430', R:'#b33a3a', o:'#d98a2b', O:'#e06a4f', y:'#f0b93a', Y:'#f7e08a',
+  t:'#3b2a22', T:'#5c3f2e', u:'#8a5a3c', U:'#b9814f', v:'#deb887',
+  e:'#1f5a38', E:'#3c8f4f', l:'#7fd06b', L:'#6cff8f',
+  p:'#4b2a6b', P:'#7b4b94', q:'#c58bd6', f:'#c98f62', F:'#e8b48a', m:'#2c4f4d', M:'#3d6a66'
+};
+
+/* ---------- drawing primitives ----------
+   Every drawing context is scaled by K, so coordinates are in units and land on whole canvas pixels.
+   Lines, discs and rings are rasterised on the canvas grid, which is twice as fine as the unit grid. */
+function ctxFor(canvas) { const g = canvas.getContext('2d'); g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; return g; }
+function R(g, x, y, w, h, c) {
+  g.fillStyle = c;
+  const x0 = Math.round(x * K), y0 = Math.round(y * K);
+  g.fillRect(x0 / K, y0 / K, (Math.round((x + w) * K) - x0) / K, (Math.round((y + h) * K) - y0) / K);
+}
+function line(g, x0, y0, x1, y1, c, th) {              // th: thickness in units (default 1)
+  const b = Math.max(1, Math.round((th || 1) * K));
+  let ax = Math.round(x0 * K), ay = Math.round(y0 * K);
+  const bx = Math.round(x1 * K), by = Math.round(y1 * K);
+  const dx = Math.abs(bx - ax), dy = Math.abs(by - ay), sx = ax < bx ? 1 : -1, sy = ay < by ? 1 : -1;
+  let err = dx - dy;
+  g.fillStyle = c;
+  for (;;) {
+    g.fillRect(ax / K, ay / K, b / K, b / K);
+    if (ax === bx && ay === by) break;
+    const e2 = 2 * err;
+    if (e2 > -dy) { err -= dy; ax += sx; }
+    if (e2 < dx) { err += dx; ay += sy; }
+  }
+}
+function disc(g, cx, cy, r, c) {                        // filled circle centred on the unit square (cx, cy)
+  const X = Math.round(cx * K) + K / 2, Y = Math.round(cy * K) + K / 2, rn = r * K + K / 2;
+  g.fillStyle = c;
+  for (let j = Math.ceil(Y - rn); j < Y + rn; j++) {
+    const d = j + 0.5 - Y, hw = Math.sqrt(rn * rn - d * d);
+    if (!(hw > 0)) continue;
+    const a = Math.round(X - hw), b = Math.round(X + hw);
+    g.fillRect(a / K, j / K, (b - a) / K, U);
+  }
+}
+function ring(g, cx, cy, r, c, th) {                    // circle outline, th units thick (default 1)
+  const X = Math.round(cx * K) + K / 2, Y = Math.round(cy * K) + K / 2, ro = r * K + K / 2, ri = Math.max(0, ro - (th || 1) * K);
+  g.fillStyle = c;
+  for (let j = Math.ceil(Y - ro); j < Y + ro; j++) {
+    const d = j + 0.5 - Y, ho = Math.sqrt(ro * ro - d * d);
+    if (!(ho > 0)) continue;
+    const hi = Math.abs(d) < ri ? Math.sqrt(ri * ri - d * d) : 0;
+    const a = Math.round(X - ho), b = Math.round(X - hi), c2 = Math.round(X + hi), e = Math.round(X + ho);
+    g.fillRect(a / K, j / K, (b - a) / K, U); g.fillRect(c2 / K, j / K, (e - c2) / K, U);
+  }
+}
+function dots(g, x, y, w, h, c, step) {                 // fine checker, for dithered edges
+  g.fillStyle = c; step = step || 2;
+  const x0 = Math.round(x * K), y0 = Math.round(y * K), nw = Math.round(w * K), nh = Math.round(h * K);
+  for (let j = 0; j < nh; j++) for (let i = (j % step); i < nw; i += step) g.fillRect((x0 + i) / K, (y0 + j) / K, U, U);
+}
+function mesh(g, x, y, w, h, c, step) {                 // diagonal wire mesh, one canvas pixel thick
+  const x0 = Math.round(x * K), y0 = Math.round(y * K), nw = Math.round(w * K), nh = Math.round(h * K);
+  g.fillStyle = c;
+  for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) if ((i + j) % step === 0 || (i - j + 64 * step) % step === 0) g.fillRect((x0 + i) / K, (y0 + j) / K, U, U);
+}
+function speck(g, x, y, w, h, cols, n, seed) {          // n single canvas pixels at random: paint and stone texture
+  const r = rnd(seed), nw = Math.round(w * K), nh = Math.round(h * K), x0 = Math.round(x * K), y0 = Math.round(y * K);
+  for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect((x0 + Math.floor(r() * nw)) / K, (y0 + Math.floor(r() * nh)) / K, U, U); }
+}
+function shade(g, x, y, w, h, c, a0, a1, across) {      // a colour fading from opacity a0 to a1, down (or across)
+  const n = Math.max(1, Math.round((across ? w : h) * K));
+  g.fillStyle = c;
+  for (let i = 0; i < n; i++) {
+    g.globalAlpha = Math.max(0, a0 + (a1 - a0) * i / Math.max(1, n - 1));
+    if (across) g.fillRect(x + i / K, y, U, h); else g.fillRect(x, y + i / K, w, U);
+  }
+  g.globalAlpha = 1;
+}
+function cone(g, x, y, w0, w1, h, c, a) {               // light falling from a lamp: widens and fades downwards
+  const n = Math.round(h * K);
+  g.fillStyle = c;
+  for (let i = 0; i < n; i++) {
+    const u = i / n, w = w0 + (w1 - w0) * u, x0 = Math.round((x - w / 2) * K);
+    g.globalAlpha = a * (1 - u) * (1 - u);
+    g.fillRect(x0 / K, y + i / K, Math.round(w * K) / K, U);
+  }
+  g.globalAlpha = 1;
+}
+function glow(g, cx, cy, r, c, a) {                     // soft round light
+  g.globalAlpha = a;
+  for (let i = r; i > 0; i -= 1) disc(g, cx, cy, i, c);
+  g.globalAlpha = 1;
+}
+function alpha(g, a, fn) { g.globalAlpha = a; fn(); g.globalAlpha = 1; }
+/* Doubles a small map of palette letters, rounding the stair-steps (the "Scale2x" rule). */
+function double2(rows) {
+  const h = rows.length, w = Math.max(...rows.map(r => r.length));
+  const at = (x, y) => (y < 0 || y >= h || x < 0 || x >= rows[y].length || rows[y][x] === ' ') ? '.' : rows[y][x];
+  const out = [];
+  for (let y = 0; y < h; y++) {
+    let r1 = '', r2 = '';
+    for (let x = 0; x < w; x++) {
+      const p = at(x, y), a = at(x, y - 1), b = at(x + 1, y), c = at(x - 1, y), d = at(x, y + 1);
+      r1 += (c === a && c !== d && a !== b ? a : p) + (a === b && a !== c && b !== d ? b : p);
+      r2 += (d === c && d !== b && c !== a ? c : p) + (b === d && b !== a && d !== c ? d : p);
+    }
+    out.push(r1, r2);
+  }
+  return out;
+}
+const sprCache = new Map();
+function spr(g, x, y, rows, flip) {                     // sprite from rows of palette letters, '.' is empty
+  let fine = sprCache.get(rows);
+  if (!fine) { fine = double2(rows); sprCache.set(rows, fine); }
+  for (let j = 0; j < fine.length; j++) {
+    const row = fine[j];
+    for (let i = 0; i < row.length; i++) {
+      const ch = row[i];
+      if (ch === '.') continue;
+      g.fillStyle = C[ch] || '#f0f';
+      g.fillRect(x + (flip ? row.length - 1 - i : i) / K, y + j / K, U, U);
+    }
+  }
+}
+function rnd(seed) {                          // small repeatable random generator
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+/* ---------- pixel font ----------
+   Each glyph: rows of 0/1 separated by '/'. "n:" in front means the first row is row n.
+   Capitals and digits sit on rows 0-6, descenders use rows 7-8. Line height is 10. */
+const FONT_SRC = {
+  'A':'01110/10001/10001/11111/10001/10001/10001', 'B':'11110/10001/10001/11110/10001/10001/11110',
+  'C':'01110/10001/10000/10000/10000/10001/01110', 'D':'11110/10001/10001/10001/10001/10001/11110',
+  'E':'11111/10000/10000/11110/10000/10000/11111', 'F':'11111/10000/10000/11110/10000/10000/10000',
+  'G':'01110/10001/10000/10111/10001/10001/01111', 'H':'10001/10001/10001/11111/10001/10001/10001',
+  'I':'111/010/010/010/010/010/111', 'J':'00111/00010/00010/00010/00010/10010/01100',
+  'K':'10001/10010/10100/11000/10100/10010/10001', 'L':'10000/10000/10000/10000/10000/10000/11111',
+  'M':'10001/11011/10101/10101/10001/10001/10001', 'N':'10001/11001/10101/10011/10001/10001/10001',
+  'O':'01110/10001/10001/10001/10001/10001/01110', 'P':'11110/10001/10001/11110/10000/10000/10000',
+  'Q':'01110/10001/10001/10001/10101/10010/01101', 'R':'11110/10001/10001/11110/10100/10010/10001',
+  'S':'01111/10000/10000/01110/00001/00001/11110', 'T':'11111/00100/00100/00100/00100/00100/00100',
+  'U':'10001/10001/10001/10001/10001/10001/01110', 'V':'10001/10001/10001/10001/10001/01010/00100',
+  'W':'10001/10001/10001/10101/10101/11011/10001', 'X':'10001/10001/01010/00100/01010/10001/10001',
+  'Y':'10001/10001/01010/00100/00100/00100/00100', 'Z':'11111/00001/00010/00100/01000/10000/11111',
+  'a':'2:01110/00001/01111/10001/01111', 'b':'10000/10000/10110/11001/10001/10001/11110',
+  'c':'2:0111/1000/1000/1000/0111', 'd':'00001/00001/01101/10011/10001/10001/01111',
+  'e':'2:01110/10001/11111/10000/01110', 'f':'0011/0100/1110/0100/0100/0100/0100',
+  'g':'2:01111/10001/10001/10001/01111/00001/01110', 'h':'10000/10000/10110/11001/10001/10001/10001',
+  'i':'1/0/1/1/1/1/1', 'j':'001/000/001/001/001/001/001/101/010',
+  'k':'1000/1000/1001/1010/1100/1010/1001', 'l':'10/10/10/10/10/10/01',
+  'm':'2:11010/10101/10101/10101/10101', 'n':'2:10110/11001/10001/10001/10001',
+  'o':'2:01110/10001/10001/10001/01110', 'p':'2:11110/10001/10001/10001/11110/10000/10000',
+  'q':'2:01111/10001/10001/10001/01111/00001/00001', 'r':'2:1011/1100/1000/1000/1000',
+  's':'2:0111/1000/0110/0001/1110', 't':'0100/0100/1110/0100/0100/0100/0011',
+  'u':'2:10001/10001/10001/10011/01101', 'v':'2:10001/10001/10001/01010/00100',
+  'w':'2:10001/10001/10101/10101/01010', 'x':'2:10001/01010/00100/01010/10001',
+  'y':'2:10001/10001/10001/10001/01111/00001/01110', 'z':'2:11111/00010/00100/01000/11111',
+  '0':'01110/10001/10011/10101/11001/10001/01110', '1':'00100/01100/00100/00100/00100/00100/01110',
+  '2':'01110/10001/00001/00010/00100/01000/11111', '3':'11110/00001/00001/01110/00001/00001/11110',
+  '4':'00010/00110/01010/10010/11111/00010/00010', '5':'11111/10000/11110/00001/00001/10001/01110',
+  '6':'00110/01000/10000/11110/10001/10001/01110', '7':'11111/00001/00010/00100/01000/01000/01000',
+  '8':'01110/10001/10001/01110/10001/10001/01110', '9':'01110/10001/10001/01111/00001/00010/01100',
+  '.':'6:1', ',':'6:01/10', '!':'1/1/1/1/1/0/1', '?':'01110/10001/00001/00010/00100/00000/00100',
+  "'":'1/1', '"':'101/101', ':':'3:1/0/0/1', ';':'3:01/00/00/01/10', '-':'3:111', '\u2013':'3:1111', '\u2014':'3:111111',
+  '(':'01/10/10/10/10/10/01', ')':'10/01/01/01/01/01/10', '/':'001/001/010/010/010/100/100',
+  '+':'1:00100/00100/11111/00100/00100', '=':'2:1111/0000/1111', '*':'1:101/010/101',
+  '%':'11001/11010/00010/00100/01000/01011/10011', '&':'01100/10010/10100/01000/10101/10010/01101',
+  '#':'01010/01010/11111/01010/11111/01010/01010', '<':'1:001/010/100/010/001', '>':'1:100/010/001/010/100',
+  '[':'11/10/10/10/10/10/11', ']':'11/01/01/01/01/01/11', '_':'6:11111', '~':'2:01001/10110',
+  '\u00b0':'010/101/010', '\u00b2':'110/001/010/111', '\u221a':'00111/00100/00100/00100/10100/01100/00100',
+  '\u00d7':'2:101/010/101', '\u00b7':'3:1', '\u2026':'6:10101', '$':'00100/01111/10100/01110/00101/11110/00100',
+  '\u2192':'1:00100/00010/11111/00010/00100', '\u2190':'1:00100/01000/11111/01000/00100',
+  '\u25c4':'0001/0011/0111/1111/0111/0011/0001', '\u25ba':'1000/1100/1110/1111/1110/1100/1000',
+  '\u25b2':'1:0001000/0011100/0111110/1111111', '\u25bc':'2:1111111/0111110/0011100/0001000',
+  '\u00e9':'00010/00100/01110/10001/11111/10000/01110'
+};
+const FONT = {};
+for (const ch in FONT_SRC) {
+  let src = FONT_SRC[ch], top = 0;
+  const m = /^(\d):/.exec(src);
+  if (m) { top = +m[1]; src = src.slice(2); }
+  const rows = src.split('/');
+  FONT[ch] = { top, rows, w: Math.max(...rows.map(r => r.length)) };
+}
+FONT[' '] = { top: 0, rows: [], w: 3 };
+FONT['\u2019'] = FONT["'"]; FONT['\u2018'] = FONT["'"]; FONT['\u201c'] = FONT['"']; FONT['\u201d'] = FONT['"'];
+const LINE_H = 10;
+
+function glyph(ch) { return FONT[ch] || FONT['?']; }
+function textWidth(s) { let w = 0; for (const ch of s) w += glyph(ch).w + 1; return Math.max(0, w - 1); }
+function wrapText(s, maxw) {
+  const out = [];
+  for (const para of String(s).split('\n')) {
+    let cur = '';
+    for (const word of para.split(' ')) {
+      const test = cur ? cur + ' ' + word : word;
+      if (cur && textWidth(test) > maxw) { out.push(cur); cur = word; } else cur = test;
+    }
+    out.push(cur);
+  }
+  return out;
+}
+/* Each glyph is also kept doubled (rounded with the same rule as sprites): that is the lettering used for
+   speech and for the controls. The original dots, at one canvas pixel each, give the small lettering on signs. */
+for (const ch in FONT) {
+  const gl = FONT[ch];
+  if (gl.fine) continue;
+  const grid = [];
+  for (let j = 0; j < 9; j++) { const row = gl.rows[j - gl.top] || ''; let r = ''; for (let i = 0; i < gl.w; i++) r += row[i] === '1' ? '1' : '.'; grid.push(r); }
+  gl.fine = double2(grid);
+}
+function stamp(g, s, x, y, color) {            // one line at canvas resolution; x, y in canvas pixels of a plain context
+  g.fillStyle = color;
+  for (const ch of s) {
+    const gl = glyph(ch);
+    for (let j = 0; j < gl.fine.length; j++) {
+      const row = gl.fine[j];
+      for (let i = 0; i < row.length; i++) if (row[i] === '1') g.fillRect(x + i, y + j, 1, 1);
+    }
+    x += (gl.w + 1) * K;
+  }
+}
+function tiny(g, s, x, y, color, anchor) {     // small lettering drawn straight into a scene: one canvas pixel per dot
+  if (anchor === 'c') x -= textWidth(s) / K / 2;
+  let px = Math.round(x * K);
+  const py = Math.round(y * K);
+  g.fillStyle = color;
+  for (const ch of s) {
+    const gl = glyph(ch);
+    for (let j = 0; j < gl.rows.length; j++) {
+      const row = gl.rows[j];
+      for (let i = 0; i < row.length; i++) if (row[i] === '1') g.fillRect((px + i) / K, (py + gl.top + j) / K, U, U);
+    }
+    px += gl.w + 1;
+  }
+}
+const textCache = new Map();
+const OUTLINE = [];                            // offsets for a two-pixel rounded outline
+for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) if ((ox || oy) && ox * ox + oy * oy <= 5) OUTLINE.push([ox, oy]);
+/* A block of text as a small canvas at canvas resolution; .uw and .uh are its size in units.
+   opts: maxw (units), align ('left'|'center'), outline (colour or null) */
+function textBlock(s, color, opts) {
+  opts = opts || {};
+  const key = [s, color, opts.maxw || 0, opts.align || 'left', opts.outline || ''].join('|');
+  let c = textCache.get(key);
+  if (c) return c;
+  const lines = opts.maxw ? wrapText(s, opts.maxw) : String(s).split('\n');
+  const w = Math.max(1, ...lines.map(textWidth)), pad = opts.outline ? 1 : 0;
+  c = document.createElement('canvas');
+  c.width = (w + 2 * pad) * K; c.height = (lines.length * LINE_H - 1 + 2 * pad) * K;
+  c.uw = c.width / K; c.uh = c.height / K;
+  const g = c.getContext('2d');
+  const at = (ln, i) => [(pad + (opts.align === 'center' ? Math.floor((w - textWidth(ln)) / 2) : 0)) * K, (pad + i * LINE_H) * K];
+  if (opts.outline) lines.forEach((ln, i) => { const [x, y] = at(ln, i); for (const [ox, oy] of OUTLINE) stamp(g, ln, x + ox, y + oy, opts.outline); });
+  lines.forEach((ln, i) => { const [x, y] = at(ln, i); stamp(g, ln, x, y, color); });
+  if (textCache.size > 400) textCache.clear();
+  textCache.set(key, c);
+  return c;
+}
+/* Draw text into a scene; anchor: 'l' (x is the left edge), 'c' (the centre), 'r' (the right edge). Returns the block. */
+function text(g, s, x, y, color, opts) {
+  opts = opts || {};
+  const c = textBlock(s, color, opts), a = opts.anchor || 'l';
+  const px = a === 'c' ? Math.round((x - c.uw / 2) * K) / K : a === 'r' ? x - c.uw : x;
+  g.drawImage(c, px, y, c.uw, c.uh);
+  return c;
+}
+
+/* ---------- game time, timers, tweens ---------- */
+const T = { now: 0, speed: 1 };
+const timers = [], tweens = [], waits = [];
+function sleep(ms) { return new Promise(r => timers.push({ at: T.now + ms, r })); }
+function tween(ms, fn) { return new Promise(r => { fn(0); tweens.push({ t0: T.now, ms, fn, r }); }); }
+function until(pred) { return new Promise(r => waits.push({ pred, r })); }
+function tickTime(dt) {
+  T.now += dt;
+  for (let i = timers.length - 1; i >= 0; i--) if (T.now >= timers[i].at) timers.splice(i, 1)[0].r();
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const w = tweens[i], u = Math.min(1, (T.now - w.t0) / w.ms);
+    w.fn(u);
+    if (u >= 1) { tweens.splice(i, 1); w.r(); }
+  }
+  for (let i = waits.length - 1; i >= 0; i--) if (waits[i].pred()) waits.splice(i, 1)[0].r();
+}
+const ease = u => u * u * (3 - 2 * u);
+const lerp = (a, b, u) => a + (b - a) * u;
+
+/* ---------- saved state ---------- */
+function freshState() {
+  return { v: 1, started: false, done: false, room: 'club', x: 150, y: 154, dir: -1,
+           inv: [], f: {}, hint: {}, notes: [], clock: '11:02', opt: { manual: false } };
+}
+let S = freshState();
+let memorySave = null;                         // used when the browser refuses storage
+function save() {
+  const data = JSON.stringify(S);
+  memorySave = data;
+  try { localStorage.setItem(SAVE_KEY, data); } catch (e) { /* private mode: keep the in-memory copy */ }
+}
+function loadSave() {
+  let data = null;
+  try { data = localStorage.getItem(SAVE_KEY); } catch (e) { data = memorySave; }
+  if (!data) return null;
+  try { const s = JSON.parse(data); return s && s.v === 1 && s.started ? s : null; } catch (e) { return null; }
+}
+function clearSave() { memorySave = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+const has = id => S.inv.includes(id);
+/* =====================================================================
+   People, the robot and the inventory icons
+   ===================================================================== */
+const STYLE_SAM = { jacket:'#3f5fa8', jacketD:'#2f3f73', jacketL:'#6c8fd6', pants:'#454a57', pantsD:'#2f333d', boots:'#5c3f2e', bootsD:'#2a1c16',
+                    skin:'#e8b48a', skinD:'#c98f62', hair:'#3b2a22', hat:'toque', hatC:'#b33a3a', hatD:'#8a2a32', hatL:'#d2565a', hatB:'#f0b93a', hatBD:'#c88f1f',
+                    scarf:'#f0b93a', scarfD:'#c88f1f', bag:'#e06a4f', bagD:'#7a2430', bagL:'#f08a70' };
+const STYLE_MARGE = { jacket:'#1f2a4d', jacketD:'#141b33', jacketL:'#2f3f73', pants:'#2a2d36', pantsD:'#1b1e2b', boots:'#0b0d14', bootsD:'#000000',
+                      skin:'#c98f62', skinD:'#a8744c', hair:'#c9cfd6', hat:'bun', scarf:'#6c8fd6', scarfD:'#3f5fa8', badge:'#f0b93a' };
+
+/* A person, 46 units tall. (x, y) is the point between the feet. o: dir, pose, t, talk, style, sit.
+   Drawn in half units, so faces and clothes carry detail at canvas resolution. */
+function drawPerson(g, x, y, o) {
+  const d = o.dir || 1, st = o.style, pose = o.pose || 'stand', t = o.t || 0;
+  x = Math.round(x * K) / K; y = Math.round(y * K) / K;
+  const P = (dx, dy, w, h, c) => R(g, d > 0 ? x + dx : x - dx - w, y + dy, w, h, c);
+  const D = (dx, dy, r, c) => disc(g, d > 0 ? x + dx : x - dx - 1, y + dy, r, c);
+  const limb = (x0, y0, x1, y1, th, c) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 0.5) * K, o2 = th / 2;
+    for (let i = 0; i <= n; i++) P(x0 + (x1 - x0) * i / n - o2, y0 + (y1 - y0) * i / n - o2, th, th, c);
+  };
+  const half = v => Math.round(v * K) / K;
+  const walking = pose === 'walk', ph = t / 110 * Math.PI / 2;
+  const c = pose === 'flinch' ? 6 : 0;                                  // crouch
+  const la = walking ? half(3 * Math.sin(ph)) : 0, lb = -la;            // foot offsets, front and back leg
+  const up = c + (walking ? half(-(1 - Math.abs(Math.sin(ph)))) : 0);   // everything above the hips rises as the legs pass
+  const hip = -17 + up, sh = -31 + up;
+
+  // hands (front arm, back arm), relative to the feet
+  let fh = [2, -17 + up], bh = [-2, -17 + up];
+  if (walking) { fh = [2 - la, -18 + up]; bh = [-2 - lb, -18 + up]; }
+  else if (pose === 'talk') { fh = (Math.floor(t / 260) % 2) ? [5, -23] : [4, -20]; }
+  else if (pose === 'reach') { fh = [10, -33]; }
+  else if (pose === 'reachUp') { fh = [8, -47]; }
+  else if (pose === 'holdUp') { fh = [7, -46]; bh = [4, -46]; }
+  else if (pose === 'flinch') { fh = [3, -40 + c]; bh = [-2, -40 + c]; }
+  else if (pose === 'ready') { fh = [12, -27]; bh = [9, -27]; }
+  else if (pose === 'phone') { fh = [4, -38]; }
+  else if (pose === 'carry') { fh = [7, -26]; bh = [5, -24]; }
+  else if (pose === 'ride') { fh = [11, -26]; bh = [10, -25]; }
+  const hand = (h, col) => { P(h[0] - 1, h[1], 2, 3, col); P(h[0] - 1.5, h[1] + 0.5, 3, 2, col); };
+  const boot = off => { P(-3 + off, -2, 6, 2, st.boots); P(-3 + off, -2, 6, 0.5, st.bootsD); P(-3 + off, -0.5, 6.5, 0.5, st.bootsD); P(2 + off, -1.5, 1, 1, st.boots); };
+
+  if (!o.sit) {
+    limb(-1, sh + 1, bh[0], bh[1], 3, st.jacketD);                       // back arm
+    hand(bh, st.skinD);
+    if (pose === 'flinch') {                                              // bent knees
+      limb(-1, hip, -3, -8, 4, st.pantsD); limb(-3, -8, -1, -3, 4, st.pantsD);
+      limb(1, hip, 4, -8, 4, st.pants); limb(4, -8, 2, -3, 4, st.pants);
+      boot(-1); boot(1);
+    } else {
+      limb(-1, hip, -1 + lb, -3, 4, st.pantsD); boot(lb - 1);            // back leg
+      limb(1, hip, 1 + la, -3, 4, st.pants); boot(la + 1);               // front leg
+    }
+  }
+  // torso
+  P(-4.5, sh - 2, 9, 0.5, st.jacket); P(-5, sh - 1.5, 10, 16.5, st.jacket);
+  P(-5, sh - 1.5, 2, 16.5, st.jacketD);
+  P(4.5, sh - 1, 0.5, 14, st.jacketL);
+  P(3, sh, 0.5, 14, st.jacketD);                                          // zip
+  P(-0.5, hip - 6, 3, 0.5, st.jacketD);                                   // pocket
+  P(-5, hip, 10, 1, st.jacketD);
+  if (st.bag) {                                                           // courier bag on the back hip
+    limb(-4, sh - 1, 4, hip - 3, 1, st.bagD);
+    P(-9, hip - 6, 6, 8, st.bag); P(-9, hip - 6, 6, 2.5, st.bagD); P(-9, hip + 1.5, 6, 0.5, st.bagD); P(-8.5, hip - 3, 0.5, 4, st.bagL);
+    P(-6.5, hip - 4.5, 1, 1.5, '#f0b93a');
+  }
+  if (st.badge) { P(1, sh + 1, 2, 2.5, st.badge); P(1.5, sh + 1.5, 1, 1, '#f7e08a'); P(-5, hip - 2, 10, 1, '#0b0d14'); P(1.5, hip - 2, 1.5, 1, '#9aa1ad'); }
+  // scarf or collar
+  P(-4, sh - 4, 8, 2, st.scarf); P(-4, sh - 2.5, 8, 0.5, st.scarfD);
+  for (const sx of [-2.5, 0, 2.5]) P(sx, sh - 4, 0.5, 1.5, st.scarfD);
+  if (st.bag) { P(-6, sh - 3, 2, 6, st.scarf); P(-6, sh + 2, 2, 0.5, st.scarfD); P(-6, sh + 3, 0.5, 1, st.scarf); P(-5, sh + 3, 0.5, 1, st.scarf); }
+  // head
+  const hy = sh - 12;                                                     // top of the head
+  P(-3.5, hy, 7, 0.5, st.skin); P(-4, hy + 0.5, 8, 8, st.skin); P(-3.5, hy + 8.5, 7, 0.5, st.skin);
+  P(-0.5, hy + 8, 4, 0.5, st.skinD);                                      // jaw
+  P(-4, hy + 0.5, 3, 5.5, st.hair); P(-4, hy + 6, 1.5, 1.5, st.hair);
+  P(-0.5, hy + 4, 1, 2, st.skinD); P(0, hy + 4.5, 0.5, 1, st.skin);       // ear
+  P(4, hy + 4, 1, 2, st.skin); P(4.5, hy + 5.5, 0.5, 0.5, st.skinD);      // nose
+  const blink = !o.talk && (t % 3700) < 130;
+  if (blink) P(1.5, hy + 3.5, 2, 0.5, st.skinD);
+  else { P(1.5, hy + 3, 2, 1.5, '#eef1f2'); P(2.5, hy + 3, 1, 1.5, '#1b1e2b'); }
+  P(1.5, hy + 2, 2.5, 0.5, st.hair);                                      // brow
+  const open = o.talk && (Math.floor(t / 130) % 2);
+  if (open) P(2, hy + 6.5, 2, 1.5, '#3b1f1f'); else P(2, hy + 7, 2, 0.5, '#8a4a3c');
+  if (st.hat === 'toque') {
+    P(-3.5, hy - 3.5, 7, 0.5, st.hatC); P(-4, hy - 3, 8, 3.5, st.hatC); P(-4, hy - 3, 1.5, 3.5, st.hatD); P(-1, hy - 3, 3, 0.5, st.hatL);
+    P(-5, hy, 10, 2, st.hatB); P(-5, hy + 1.5, 10, 0.5, st.hatBD);
+    for (let i = 0; i < 7; i++) P(-4.5 + i * 1.5, hy, 0.5, 1.5, st.hatBD);
+    D(-1, hy - 5.5, 1.5, st.hatB); P(-1, hy - 6.5, 1, 0.5, '#f7e08a');
+  } else if (st.hat === 'bun') {
+    P(-3.5, hy - 1.5, 7, 0.5, st.hair); P(-4, hy - 1, 8, 3, st.hair); P(-2, hy - 1, 4, 0.5, '#eef1f2');
+    D(-7, hy + 2, 2, st.hair); P(-7.5, hy + 0.5, 1.5, 0.5, '#eef1f2');
+    P(1, hy + 2.5, 3.5, 0.5, '#0b0d14'); P(1, hy + 2.5, 0.5, 2.5, '#0b0d14'); P(4, hy + 2.5, 0.5, 2.5, '#0b0d14'); P(1, hy + 4.5, 3.5, 0.5, '#0b0d14'); P(-3, hy + 3, 4, 0.5, '#0b0d14');   // glasses
+  }
+  // front arm
+  limb(1, sh + 1, fh[0], fh[1], 3, st.jacket);
+  hand(fh, st.skin);
+  if (pose === 'phone') { P(fh[0] - 0.5, fh[1] - 3.5, 2, 5, '#0b0d14'); P(fh[0], fh[1] - 3, 1, 3.5, '#6c8fd6'); }
+}
+
+/* The robot. (x, y) is the point between the casters. mood: 'idle' | 'talk' | 'alarm' */
+function drawRobot(g, x, y, mood, t) {
+  x = Math.round(x); y = Math.round(y);
+  const X = (dx, dy, w, h, c) => R(g, x + dx, y + dy, w, h, c);
+  // casters
+  for (const dx of [-7, 6]) { X(dx - 0.5, -5, 2, 1.5, '#454a57'); disc(g, x + dx, y - 2, 1.5, '#1b1e2b'); X(dx, -2.5, 1, 1, '#9aa1ad'); }
+  // body: an old lab cart
+  X(-11, -23, 22, 19, '#5d7d86'); X(7, -23, 4, 19, '#44606a'); X(-11, -23, 22, 0.5, '#a9c6cc'); X(-11, -22.5, 22, 0.5, '#7f9fa8'); X(-11, -22, 0.5, 17, '#7f9fa8'); X(-11, -5, 22, 1, '#2c4f4d');
+  for (const [dx, dy] of [[-10, -22], [9.5, -22], [-10, -6.5], [9.5, -6.5]]) X(dx, dy, 0.5, 0.5, '#1b1e2b');
+  X(-8.5, -20.5, 10, 8, '#23262e'); X(-8, -20, 9, 7, '#e9e2c8'); X(-8, -20, 9, 0.5, '#fff8dc');          // meter
+  for (let i = 0; i < 5; i++) X(-7 + i * 1.75, -19, 0.5, i % 2 ? 0.5 : 1, '#5c3f2e');
+  const nd = Math.sin(t / 700) * 2.5 + (mood === 'alarm' ? 3 : 0);
+  line(g, x - 3.5, y - 13.5, x - 3.5 + nd, y - 18, '#b33a3a', 0.5); X(-4, -14, 1, 1, '#23262e');
+  X(3, -19.5, 2.5, 2.5, '#23262e'); X(3.5, -19, 1.5, 1.5, '#e06a4f'); X(3, -15.5, 2.5, 2.5, '#23262e'); X(3.5, -15, 1.5, 1.5, '#0b0d14');   // sockets
+  X(-8, -11, 6, 4, '#f0b93a'); X(-8, -11, 6, 0.5, '#f7e08a'); X(-7.5, -10, 5, 0.5, '#5c3f2e'); X(-7.5, -8.5, 3.5, 0.5, '#5c3f2e');       // sticker
+  for (let i = 0; i < 4; i++) X(0, -10.5 + i * 1.5, 5.5, 0.5, '#2c4f4d');                                                              // vent
+  // caliper arm
+  line(g, x - 11, y - 18, x - 15, y - 13, '#9aa1ad', 1); X(-17.5, -13, 6, 1, '#c9cfd6'); X(-17.5, -13, 6, 0.5, '#eef1f2'); X(-17.5, -13, 1, 5, '#c9cfd6'); X(-14.5, -12, 1, 4, '#c9cfd6');
+  for (let i = 0; i < 4; i++) X(-16 + i, -12.5, 0.5, 0.5, '#454a57');
+  // neck
+  X(-1, -27, 3, 4, '#9aa1ad'); X(-1, -27, 0.5, 4, '#c9cfd6'); X(-2, -24, 5, 1, '#6b7180');
+  // head: a small oscilloscope
+  X(-10, -39, 20, 12, '#c9b98f'); X(-10, -39, 20, 0.5, '#f1e7c6'); X(-10, -38.5, 0.5, 11.5, '#e6dab5'); X(-10, -28, 20, 1, '#8a7a55'); X(5.5, -38.5, 4.5, 10.5, '#b3a37a');
+  X(-8.5, -37.5, 14, 9, '#5c5238'); X(-8, -37, 13, 8, '#0f2a1c');
+  for (let j = 1; j < 4; j++) for (let i = 1; i < 13; i += 2) X(-8 + i, -37 + j * 2, 0.5, 0.5, '#1f5236');   // graticule
+  for (const dy of [-36.5, -33, -30.5]) { X(6.5, dy, 2.5, 2, '#454a57'); X(7, dy + 0.5, 1, 1, '#9aa1ad'); }
+  // the trace on the screen is the robot's face
+  for (let i = 0; i < 26; i++) {
+    const u = i / 2;
+    let yy;
+    if (mood === 'talk') yy = 2.2 * Math.sin(u * 1.5 + t / 45) * (0.45 + 0.55 * Math.sin(t / 170));
+    else if (mood === 'alarm') yy = ((i >> 1) % 3 === 0) ? -2.5 : ((i >> 1) % 3 === 1 ? 2.5 : 0);
+    else yy = 1.2 - 2.4 * Math.sin(Math.PI * u / 12.5);                    // a frown
+    X(-8 + u, -33.5 + Math.round(yy * K) / K, 0.5, 1, '#6cff8f');
+  }
+  alpha(g, 0.07, () => X(-8, -37, 13, 8, '#6cff8f'));
+  if (mood === 'idle' && Math.floor(t / 2600) % 3 === 0 && (t % 2600) < 140) X(-8, -37, 13, 8, '#0f2a1c'); // blink
+  // antenna
+  line(g, x + 6, y - 39, x + 9, y - 45, '#6b7180', 0.5);
+  const lit = Math.floor(t / 500) % 2;
+  if (lit) alpha(g, 0.25, () => disc(g, x + 9, y - 46, 2, '#e06a4f'));
+  disc(g, x + 9, y - 46, 0.5, lit ? '#ff8a6a' : '#7a2430');
+}
+const ROBOT_HEAD = -39;   // top of the robot's head, relative to its base
+
+/* ---------- inventory: names, icons (16 x 16) and descriptions ---------- */
+const ITEMS = {
+  package: { name: 'sealed package', nope: "The package stays sealed, upright and with me.",
+    icon(g) { R(g, 2, 5, 12, 9, '#b9814f'); R(g, 2, 5, 12, 2, '#deb887'); R(g, 7, 5, 2, 9, '#deb887'); R(g, 3, 9, 3, 2, '#b33a3a'); R(g, 10, 11, 3, 1, '#5c3f2e'); R(g, 2, 13, 12, 1, '#8a5a3c'); },
+    look: ["A sealed box, a bit heavier than it looks. Stamped FRAGILE, THIS WAY UP and DO NOT TILT.", "There's no sender and no name. Only 'DETROIT, BEFORE MIDNIGHT'. I've decided not to think about it."] },
+  wrench: { name: 'wrench', nope: "That doesn't need tightening. Or loosening.",
+    icon(g) { line(g, 4, 12, 11, 5, '#9aa1ad', 2); R(g, 10, 2, 2, 3, '#c9cfd6'); R(g, 13, 4, 2, 3, '#c9cfd6'); R(g, 10, 4, 4, 2, '#c9cfd6'); R(g, 3, 12, 3, 3, '#6b7180'); },
+    look: ["An adjustable wrench from the club toolbox. Heavy. It would make a serious clang on a hard floor."] },
+  ball: { name: 'rubber ball', nope: "I'd only have to go and fetch it afterwards.",
+    icon(g) { disc(g, 8, 9, 4, '#e0508f'); R(g, 6, 6, 2, 2, '#ffb3d0'); R(g, 9, 12, 2, 1, '#8f2a58'); },
+    look: ["The small one from the ball-stack demo. Throw it and it keeps going. Bounces like it has somewhere to be."] },
+  ladder: { name: 'stepladder', nope: "That is not a ladder problem.",
+    icon(g) { line(g, 5, 2, 2, 14, '#c9cfd6'); line(g, 10, 2, 13, 14, '#c9cfd6'); R(g, 5, 2, 6, 1, '#c9cfd6'); R(g, 4, 6, 8, 1, '#9aa1ad'); R(g, 3, 10, 10, 1, '#9aa1ad'); },
+    look: ["Three steps and a top that says THIS IS NOT A STEP. It smells of pineapple."] },
+  card: { name: 'key card', nope: "No card reader there. I checked.",
+    icon(g) { R(g, 3, 5, 10, 7, '#eef1f2'); R(g, 3, 5, 10, 2, '#3f5fa8'); R(g, 4, 8, 3, 3, '#c98f62'); R(g, 8, 8, 4, 1, '#6b7180'); R(g, 8, 10, 3, 1, '#6b7180'); line(g, 4, 4, 2, 1, '#3f5fa8'); line(g, 11, 4, 13, 1, '#3f5fa8'); },
+    look: ["My key card. In the photo I look like I've just been told the final is cumulative."] },
+  photo: { name: 'photo of the fire plan', nope: "A photo of a fire plan doesn't help with that.",
+    icon(g) { R(g, 4, 1, 8, 14, '#1b1e2b'); R(g, 5, 3, 6, 9, '#eef1f2'); R(g, 5, 3, 6, 2, '#b33a3a'); R(g, 6, 6, 1, 5, '#6b7180'); R(g, 8, 6, 2, 1, '#6b7180'); R(g, 8, 8, 2, 1, '#6b7180'); R(g, 8, 10, 2, 1, '#6b7180'); R(g, 7, 13, 2, 1, '#6b7180'); },
+    look: null }   // set in the lobby file (opens the plan)
+};
+function iconCanvas(id) {
+  const c = document.createElement('canvas'); c.width = 16 * K; c.height = 16 * K; c.className = 'pix';
+  ITEMS[id].icon(ctxFor(c));
+  return c;
+}
+/* =====================================================================
+   Engine: rooms, hotspots, verbs, walking, lines of dialogue, controls
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const cv = $('scene'), G = ctxFor(cv);
+
+const hero = { x: 150, y: 154, dir: -1, pose: 'stand', path: [], onArrive: null, visible: true, style: STYLE_SAM };
+const rooms = {};
+let room = null;
+let mode = 'title';            // 'title' | 'play' | 'end'
+let busy = 0;                  // > 0 while a scripted sequence runs
+let verb = null, useItem = null, hover = null, hoverInv = null;
+let overlay = null;            // a close-up drawn over the room
+let speech = null;             // the line being spoken
+let choiceResolve = null;
+let fade = 0, scanUntil = -1, sentenceText = '', sentenceShown = null;
+let bigText = true;            // lines are drawn in the scene; on small screens they go under the controls
+let touchPad = 1;
+let kbHot = null;               // the thing picked with the arrow keys, if any
+
+const VERB_NAME = { look: 'Look at', take: 'Pick up', use: 'Use', talk: 'Talk to' };
+const STOCK = {
+  look: ["Nothing special."],
+  take: ["That's not coming with me.", "I can't carry that. I can barely carry my course load.", "It stays. It lives here."],
+  use: ["I don't see what that would do.", "Nothing happens. Story of my week.", "That doesn't need using."],
+  talk: ["No answer. I respect that.", "We have nothing to say to each other.", "I talk to objects enough during exams."],
+  combine: ["Those two don't go together.", "That's not a plan. That's two nouns.", "No. And I can't explain why not, which bothers me."]
+};
+
+/* ---------- who speaks, in what colour, from where ---------- */
+const WHO = {
+  sam:   { name: NAMES.hero,  color: '#f7e08a', pos: () => [hero.x, hero.y - 52] },
+  vern:  { name: NAMES.robot, color: '#6cff8f', pos: () => room && room.robotPos ? room.robotPos() : [hero.x, hero.y - 52] },
+  marge: { name: NAMES.guard, color: '#f3a6c8', pos: () => room && room.guardPos ? room.guardPos() : [W / 2, 22] },
+  sys:   { name: '',          color: '#a9c6f2', pos: () => [W / 2, 30] },
+  tip:   { name: 'Tip',       color: '#a9c6f2', pos: () => [W / 2, H - 5] }
+};
+function say(who, line) {
+  return new Promise(resolve => {
+    const dur = S.opt.manual ? Infinity : Math.max(1900, 68 * line.length + 700);
+    speech = { who, text: line, born: performance.now(), endAt: T.now + dur, resolve };
+    const cap = $('caption'); cap.textContent = '';
+    if (WHO[who].name) { const b = document.createElement('b'); b.textContent = WHO[who].name + ': '; cap.appendChild(b); }
+    cap.appendChild(document.createTextNode(line));
+  });
+}
+function endSpeech() {
+  if (!speech) return;
+  const r = speech.resolve; speech = null; $('caption').textContent = '';
+  r();
+}
+async function lines(...ls) { for (const [who, line] of ls) await say(who, line); }
+function showSentence(s) { sentenceText = s; }
+
+/* ---------- small pixel-text labels for the controls ---------- */
+function setPix(el, s, color, maxw) {
+  const c = textBlock(s, color || '#e8ecf4', maxw ? { maxw } : null);
+  el.width = c.width; el.height = c.height;
+  el.getContext('2d').drawImage(c, 0, 0);
+  el.style.width = c.width + 'px'; el.style.height = c.height + 'px';   // one CSS pixel per canvas pixel
+}
+function pixLabel(s, color, maxw) { const el = document.createElement('canvas'); el.className = 'pix'; setPix(el, s, color, maxw); return el; }
+function setBtn(btn, s, aria, color) {
+  btn.textContent = '';
+  btn.appendChild(pixLabel(s, color, Math.max(60, Math.floor(($('hud').clientWidth - 48) / 2))));
+  btn.setAttribute('aria-label', aria || s);
+  if (aria) btn.title = aria;
+}
+function showPanel(name) {
+  for (const id of ['main', 'choices', 'toy', 'lock', 'back']) $(id).hidden = id !== name;
+  fit();
+}
+function choose(options) {            // options: [{label, v}] -> resolves with v
+  return new Promise(resolve => {
+    const box = $('choices'); box.textContent = '';
+    options.forEach((o, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.id = 'choice-' + i;
+      setBtn(b, o.label);
+      b.addEventListener('click', () => { if (choiceResolve) { const r = choiceResolve; choiceResolve = null; showPanel('main'); r(o.v); } });
+      box.appendChild(b);
+    });
+    choiceResolve = resolve;
+    showPanel('choices');
+  });
+}
+function closeup(draw, opts) {        // a picture over the room; a click or "Step back" closes it
+  return new Promise(resolve => {
+    overlay = Object.assign({ draw, resolve }, opts || {});
+    if (!overlay.panel) showPanel('back');
+  });
+}
+function closeOverlay(v) {
+  if (!overlay) return;
+  const r = overlay.resolve; overlay = null; showPanel('main'); r(v);
+}
+
+/* ---------- inventory ---------- */
+function give(id) { if (!has(id)) S.inv.push(id); renderInv(); }
+function take(id) { S.inv = S.inv.filter(i => i !== id); if (useItem === id) useItem = null; renderInv(); }
+function note(id) { if (!S.notes.includes(id)) S.notes.push(id); }
+function setClock(s) { S.clock = s; setPix($('clock'), s + ' p.m.', '#8f9bbd'); }
+function renderInv() {
+  const box = $('inv'); box.textContent = '';
+  for (let i = 0; i < 8; i++) {
+    const id = S.inv[i], b = document.createElement('button');
+    b.type = 'button'; b.className = 'b slot'; b.id = 'slot-' + i;
+    if (id) {
+      b.appendChild(iconCanvas(id));
+      b.setAttribute('aria-label', ITEMS[id].name); b.title = ITEMS[id].name;
+      b.setAttribute('aria-pressed', useItem === id ? 'true' : 'false');
+      b.dataset.item = id;
+      b.addEventListener('click', () => invClick(id));
+      b.addEventListener('mouseenter', () => { hoverInv = id; });
+      b.addEventListener('mouseleave', () => { hoverInv = null; });
+    } else { b.disabled = true; b.setAttribute('aria-label', 'empty pocket'); }
+    box.appendChild(b);
+  }
+}
+function invClick(id) {
+  if (busy || overlay || speech || mode !== 'play') { if (speech) endSpeech(); return; }
+  const item = ITEMS[id];
+  if (verb === 'look') { run(async () => { showSentence('Look at ' + item.name); await perform(item.look, 'look', { id: 'inv_' + id }); }); return; }
+  if (verb === 'talk') { run(() => say('sam', "I only talk to my luggage on long trips.")); return; }
+  if (verb === 'take') { run(() => say('sam', "Already carrying it.")); return; }
+  if (useItem && useItem !== id) { useItem = null; renderInv(); run(() => say('sam', STOCK.combine[(S.f._n = (S.f._n || 0) + 1) % 3])); return; }
+  useItem = useItem === id ? null : id;
+  setVerb(null, true);
+  renderInv();
+}
+function setVerb(v, keepItem) {
+  verb = v;
+  if (!keepItem && v) { useItem = null; renderInv(); }
+  for (const k of Object.keys(VERB_NAME)) { const b = $('verb-' + k); if (b) b.setAttribute('aria-pressed', verb === k ? 'true' : 'false'); }
+}
+
+/* ---------- walking along the room's floor lines ---------- */
+const WALK_SPEED = 62;                // pixels per second
+function nearestOn(seg, x, y) {
+  const [ax, ay, bx, by] = seg, dx = bx - ax, dy = by - ay;
+  let u = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
+  u = Math.max(0, Math.min(1, u));
+  const px = ax + u * dx, py = ay + u * dy;
+  return { x: px, y: py, d: Math.hypot(px - x, py - y) };
+}
+function whichSeg(segs, x, y) {
+  let best = 0, bp = null;
+  segs.forEach((s, i) => { const p = nearestOn(s, x, y); if (!bp || p.d < bp.d) { bp = p; best = i; } });
+  return { i: best, p: bp };
+}
+function route(segs, hx, hy, tx, ty) {
+  const a = whichSeg(segs, hx, hy), b = whichSeg(segs, tx, ty);
+  if (a.i === b.i) return [b.p];
+  const shared = (s, t) => {
+    for (const [x1, y1] of [[s[0], s[1]], [s[2], s[3]]]) for (const [x2, y2] of [[t[0], t[1]], [t[2], t[3]]])
+      if (Math.abs(x1 - x2) < 1.5 && Math.abs(y1 - y2) < 1.5) return { x: x1, y: y1 };
+    return null;
+  };
+  const prev = new Array(segs.length).fill(-2), queue = [a.i];
+  prev[a.i] = -1;
+  while (queue.length) {
+    const i = queue.shift();
+    if (i === b.i) break;
+    segs.forEach((s, j) => { if (prev[j] === -2 && shared(segs[i], s)) { prev[j] = i; queue.push(j); } });
+  }
+  if (prev[b.i] === -2) return [a.p];
+  const chain = [];
+  for (let i = b.i; i !== -1; i = prev[i]) chain.unshift(i);
+  const pts = [];
+  for (let k = 0; k + 1 < chain.length; k++) pts.push(shared(segs[chain[k]], segs[chain[k + 1]]));
+  pts.push(b.p);
+  return pts;
+}
+function walkTo(x, y) {
+  return new Promise(resolve => {
+    hero.path = route(room.walk, hero.x, hero.y, x, y === undefined ? hero.y : y);
+    if (!hero.path.length || (hero.path.length === 1 && Math.hypot(hero.path[0].x - hero.x, hero.path[0].y - hero.y) < 1)) { hero.path = []; resolve(); return; }
+    hero.pose = 'walk'; hero.onArrive = resolve;
+  });
+}
+function moveHero(dt) {
+  if (!hero.path.length) return;
+  let d = WALK_SPEED * dt / 1000;
+  while (d > 0 && hero.path.length) {
+    const p = hero.path[0], dx = p.x - hero.x, dy = p.y - hero.y, L = Math.hypot(dx, dy);
+    if (Math.abs(dx) > 0.5) hero.dir = dx > 0 ? 1 : -1;
+    if (L <= d) { hero.x = p.x; hero.y = p.y; d -= L; hero.path.shift(); }
+    else { hero.x += dx / L * d; hero.y += dy / L * d; d = 0; }
+  }
+  if (!hero.path.length) { hero.pose = 'stand'; const r = hero.onArrive; hero.onArrive = null; if (r) r(); }
+}
+function drawHero(g) {
+  if (!hero.visible) return;
+  let pose = hero.pose;
+  const talking = speech && speech.who === 'sam';
+  if (pose === 'stand' && talking) pose = 'talk';
+  if (pose === 'stand' && speech && speech.who === 'vern' && room && room.onPhone) pose = 'phone';
+  drawPerson(g, hero.x, hero.y, { dir: hero.dir, pose, t: T.now, talk: talking, style: hero.style });
+}
+
+/* ---------- hotspots and verbs ---------- */
+function activeHots() { return room ? room.hots.filter(h => !h.when || h.when()) : []; }
+function hotAt(x, y, pad) {
+  let best = null, area = 1e9, z = -1;                      // in front wins (z), then the smaller thing
+  for (const h of activeHots()) {
+    const [hx, hy, hw, hh] = h.rect, hz = h.z || 0;
+    if (x >= hx - pad && x < hx + hw + pad && y >= hy - pad && y < hy + hh + pad && (hz > z || (hz === z && hw * hh < area))) { best = h; area = hw * hh; z = hz; }
+  }
+  return best;
+}
+function faceTo(h) { const cx = h.rect[0] + h.rect[2] / 2; if (h.face) hero.dir = h.face; else if (Math.abs(cx - hero.x) > 2) hero.dir = cx > hero.x ? 1 : -1; }
+async function perform(fn, v, h) {
+  if (fn === undefined || fn === null) fn = STOCK[v] || STOCK.use;
+  if (typeof fn === 'function') return fn(h);
+  if (typeof fn === 'string') return say('sam', fn);
+  if (fn.length && Array.isArray(fn[0]) && typeof fn[0][0] === 'string') return lines(...fn);   // a short exchange: [[who, line], ...]
+  const key = 'n_' + room.id + '_' + h.id + '_' + v, i = S.f[key] || 0;
+  S.f[key] = i + 1;
+  const stock = Object.values(STOCK).includes(fn);
+  return perform(stock ? fn[(S.f._n = (S.f._n || 0) + 1) % fn.length] : fn[Math.min(i, fn.length - 1)], v, h);
+}
+async function act(v, h) {
+  showSentence(VERB_NAME[v] + ' ' + h.name);
+  const reachable = !room.reach || room.reach(h);
+  if (v === 'look' && (h.far || !reachable)) faceTo(h);
+  else {
+    if (!reachable) { await room.blocked(h, v); return; }
+    if (h.at) await walkTo(h.at[0], h.at[1]);
+    faceTo(h);
+  }
+  await perform(h[v], v, h);
+}
+async function useOn(item, h) {
+  showSentence('Use ' + ITEMS[item].name + ' with ' + h.name);
+  const fn = h.useWith && (h.useWith[item] || h.useWith['*']);
+  const reachable = !room.reach || room.reach(h);
+  if (!reachable && !(fn && h.far)) { await room.blocked(h, 'use', item); return; }
+  if (!fn) {
+    faceTo(h);
+    const n = S.f['no_' + item] = (S.f['no_' + item] || 0) + 1;
+    if (ITEMS[item].nope && n % 2) await say('sam', ITEMS[item].nope); else await perform(STOCK.combine, 'combine', h);
+    return;
+  }
+  if (h.at && reachable) await walkTo(h.at[0], h.at[1]);
+  faceTo(h);
+  await perform(fn, 'with_' + item, h);
+}
+async function run(fn) {               // run one scripted sequence; ignores input meanwhile
+  if (busy) return;
+  busy++;
+  const item = useItem;
+  setVerb(null); useItem = null; if (item) renderInv();
+  try { await fn(); await coach(); }
+  catch (e) { console.error(e); }
+  finally { busy--; hero.pose = hero.path.length ? 'walk' : (hero.pose === 'walk' ? 'stand' : hero.pose); persist(); }
+}
+function persist() {
+  if (mode === 'title') return;
+  S.x = Math.round(hero.x); S.y = Math.round(hero.y); S.dir = hero.dir;
+  save();
+}
+
+async function goRoom(id, x, y, dir) {
+  await tween(240, u => { fade = u; });
+  enterRoom(id, x, y, dir);
+  await tween(240, u => { fade = 1 - u; });
+}
+function enterRoom(id, x, y, dir) {
+  room = rooms[id]; S.room = id; kbHot = null;
+  hero.x = x; hero.y = y; hero.dir = dir || 1; hero.path = []; hero.pose = 'stand'; hero.visible = true;
+  hover = null;
+  if (room.onEnter) room.onEnter();
+}
+
+/* ---------- input ---------- */
+function scenePoint(e) {
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+}
+function sceneClick(x, y) {
+  if (speech) { if (performance.now() - speech.born > 180) endSpeech(); return; }
+  if (mode !== 'play') return;
+  if (overlay) { if (overlay.click) overlay.click(x, y); else closeOverlay(); return; }
+  if (busy || choiceResolve) return;
+  const h = hotAt(x, y, touchPad);
+  if (useItem) { const item = useItem; if (h) run(() => useOn(item, h)); else { useItem = null; renderInv(); } return; }
+  if (h) { const v = verb || h.def || 'look'; run(() => act(v, h)); return; }
+  if (verb) { setVerb(null); return; }
+  run(async () => {
+    showSentence('Walk to');
+    const seg = whichSeg(room.walk, x, y);
+    if (room.reachPoint && !room.reachPoint(seg.p)) { await room.blocked(null, 'walk'); return; }
+    await walkTo(x, y);
+  });
+}
+cv.addEventListener('pointerdown', e => {
+  touchPad = e.pointerType === 'touch' ? 7 : 1;
+  const [x, y] = scenePoint(e);
+  sceneClick(x, y);
+  e.preventDefault();
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const [x, y] = scenePoint(e);
+  kbHot = null;
+  hover = (mode === 'play' && !overlay && !busy) ? hotAt(x, y, 1) : null;
+  cv.style.cursor = hover ? 'pointer' : 'crosshair';
+});
+cv.addEventListener('pointerleave', () => { hover = null; });
+document.addEventListener('keydown', e => {
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === ' ' || e.key === '.') { if (speech) { endSpeech(); e.preventDefault(); } else if (e.target === document.body) e.preventDefault(); return; }
+  if (e.key === 'Escape') {
+    if (!$('menu').hidden) { $('menu').hidden = true; return; }
+    if (speech) { endSpeech(); return; }
+    if (overlay && !overlay.locked) { closeOverlay(); return; }
+    setVerb(null); useItem = null; renderInv(); return;
+  }
+  if (mode !== 'play' || busy || overlay || choiceResolve) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    const hs = activeHots().slice().sort((a, b) => (a.rect[0] + a.rect[2] / 2) - (b.rect[0] + b.rect[2] / 2));
+    if (!hs.length) return;
+    const i = hs.indexOf(kbHot), n = hs.length;
+    kbHot = hover = hs[e.key === 'ArrowRight' ? (i + 1) % n : (i < 0 ? n - 1 : (i + n - 1) % n)];
+    e.preventDefault(); return;
+  }
+  if (e.key === 'Enter' && kbHot && e.target === document.body) {
+    const h = kbHot, item = useItem, v = verb || h.def || 'look';
+    if (activeHots().includes(h)) run(() => item ? useOn(item, h) : act(v, h));
+    e.preventDefault(); return;
+  }
+  const k = e.key.toLowerCase();
+  const map = { '1': 'look', '2': 'take', '3': 'use', '4': 'talk' };
+  if (map[k]) setVerb(verb === map[k] ? null : map[k]);
+  else if (k === 'h') askHint();
+  else if (k === 's') scanUntil = T.now + 3900;
+});
+
+function updateSentence() {
+  let s;
+  const target = hover ? hover.name : hoverInv ? ITEMS[hoverInv].name : '\u2026';
+  if (mode !== 'play') s = mode === 'title' ? 'Essex Hall, 11:02 p.m.' : 'To be continued';
+  else if (busy || speech) s = sentenceText;
+  else if (overlay) s = overlay.title || sentenceText;
+  else if (useItem) s = 'Use ' + ITEMS[useItem].name + ' with ' + target;
+  else if (verb) s = VERB_NAME[verb] + ' ' + target;
+  else if (hover) s = VERB_NAME[hover.def || 'look'] + ' ' + hover.name;
+  else if (hoverInv) s = 'Use ' + ITEMS[hoverInv].name;
+  else s = 'Walk to';
+  // The bar has a fixed height (one line, or two on narrow screens), so a long sentence can never push the controls about.
+  const cl = document.body.classList, two = cl.contains('side') || cl.contains('narrow');
+  const maxw = Math.max(60, Math.floor(($('bar').clientWidth - (cl.contains('side') ? 20 : 120)) / 2));
+  if (s + maxw + two !== sentenceShown) {
+    sentenceShown = s + maxw + two;
+    let ls = wrapText(s || ' ', maxw);
+    if (ls.length > (two ? 2 : 1)) {
+      ls = ls.slice(0, two ? 2 : 1);
+      let last = ls[ls.length - 1];
+      while (last.length > 1 && textWidth(last + '\u2026') > maxw) last = last.slice(0, -1);
+      ls[ls.length - 1] = last + '\u2026';
+    }
+    setPix($('sentence'), ls.join('\n'), '#f0b93a');
+  }
+}
+
+/* ---------- drawing ---------- */
+function drawSpeech(g) {
+  const w = WHO[speech.who];
+  const low = overlay && !overlay.keepSpeech;                        // over a close-up, lines go along the bottom
+  const tip = speech.who === 'tip';
+  const c = textBlock((tip ? 'Tip: ' : '') + speech.text, w.color, { maxw: low || tip ? 296 : 172, align: 'center', outline: '#0b0d14' });
+  let x, y;
+  if (low) { x = Math.round(W / 2 - c.uw / 2); y = H - c.uh - 4; }
+  else {
+    const [sx, sy] = w.pos();
+    x = Math.round(sx - c.uw / 2); y = Math.round(sy - c.uh);
+    x = Math.max(3, Math.min(W - c.uw - 3, x)); y = Math.max(3, Math.min(H - c.uh - 3, y));
+  }
+  if (tip) alpha(g, 0.72, () => R(g, 0, y - 3, W, c.uh + 6, '#0b0d14'));          // tips sit on a dark band along the bottom
+  g.drawImage(c, x, y, c.uw, c.uh);
+}
+function drawScan(g) {
+  const hs = activeHots(), pulse = Math.floor(T.now / 220) % 2, phase = Math.floor((scanUntil - T.now) / 1300) % 3;
+  hs.forEach((h, i) => {
+    const cx = Math.round(h.rect[0] + h.rect[2] / 2), cy = Math.round(h.rect[1] + h.rect[3] / 2);
+    R(g, cx - 2, cy, 5, 1, '#0b0d14'); R(g, cx, cy - 2, 1, 5, '#0b0d14');
+    R(g, cx - 1, cy, 3, 1, pulse ? '#f0b93a' : '#eef1f2'); R(g, cx, cy - 1, 1, 3, pulse ? '#f0b93a' : '#eef1f2');
+    if (hs.length > 8 && i % 3 !== phase) return;
+    const c = textBlock(h.name, '#eef1f2', { outline: '#0b0d14' });
+    let x = Math.round(cx - c.uw / 2), y = cy + (i % 2 ? 4 : -c.uh - 3);
+    x = Math.max(1, Math.min(W - c.uw - 1, x)); y = Math.max(1, Math.min(H - c.uh - 1, y));
+    g.drawImage(c, x, y, c.uw, c.uh);
+  });
+}
+function render() {
+  const g = G;
+  if (mode === 'title') drawTitle(g, T.now);
+  else if (mode === 'end') drawEnd(g, T.now);
+  else {
+    room.draw(g, T.now);
+    if (T.now < scanUntil && !overlay) drawScan(g);
+    if (kbHot && !busy && !overlay && activeHots().includes(kbHot)) {            // keyboard focus: corner marks
+      const [x, y, w, h] = kbHot.rect, c = '#f0b93a';
+      for (const [cx, cy, sx, sy] of [[x - 1, y - 1, 1, 1], [x + w, y - 1, -1, 1], [x - 1, y + h, 1, -1], [x + w, y + h, -1, -1]]) { R(g, sx > 0 ? cx : cx - 3, cy, 4, 1, c); R(g, cx, sy > 0 ? cy : cy - 3, 1, 4, c); }
+    }
+    if (overlay) overlay.draw(g, T.now);
+  }
+  if (fade > 0) alpha(g, Math.min(1, fade), () => R(g, 0, 0, W, H, '#000'));
+  if (speech && bigText) drawSpeech(g);
+  updateSentence();
+}
+
+/* ---------- size ----------
+   The canvas is 640 x 360. It is shown at a whole number of device pixels per canvas pixel wherever the
+   screen allows, so the picture stays sharp; phones are dense enough that an uneven ratio does not show. */
+function fit() {
+  const game = $('game'), stage = $('stage');
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight, dpr = window.devicePixelRatio || 1;
+  const sharp = m => {
+    if (dpr >= 2.5) return m;
+    const n = m * dpr;
+    return n >= 1 ? Math.floor(n + 0.001) / dpr : m;
+  };
+  const side = vh < 500 && vw >= 560 && vw > vh * 1.4;          // a phone held sideways: controls beside the scene
+  document.body.classList.toggle('side', side);
+  let m = 1;                                                    // CSS pixels per canvas pixel
+  if (side) {
+    const hudW = 200;
+    m = sharp(Math.min(3, (vw - 20 - hudW) / (W * K), (vh - 20) / (H * K)));
+    stage.style.width = W * K * m + 'px';
+    game.style.width = Math.ceil(W * K * m + 4 + hudW + 16) + 'px';
+    bigText = true;
+  } else {
+    stage.style.width = '';
+    for (let pass = 0; pass < 2; pass++) {
+      const hudH = $('hud').offsetHeight + (bigText ? 0 : $('caption').offsetHeight);
+      const mw = (vw - 20) / (W * K), mh = (vh - hudH - 30) / (H * K);
+      m = sharp(Math.min(3, mw, Math.max(mh, Math.min(mw, 1))));   // never below full size just to avoid scrolling
+      game.style.width = (W * K * m + 20) + 'px';
+      bigText = m >= 0.75;
+      document.body.classList.toggle('big', bigText);
+    }
+  }
+  document.body.classList.toggle('big', bigText);
+  document.body.classList.toggle('narrow', !side && W * K * m < 520);
+  cv.style.imageRendering = m * dpr < 1 ? 'auto' : '';          // when it has to shrink, let the browser smooth it
+}
+window.addEventListener('resize', fit);
+
+/* ---------- the control strip ---------- */
+function buildHud() {
+  const verbs = $('verbs');
+  for (const k of Object.keys(VERB_NAME)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.id = 'verb-' + k;
+    setBtn(b, VERB_NAME[k].toUpperCase(), VERB_NAME[k]);
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => { if (speech) { endSpeech(); return; } if (busy || mode !== 'play' || overlay) return; setVerb(verb === k ? null : k); });
+    verbs.appendChild(b);
+  }
+  const sys = $('sys');
+  const mk = (id, label, aria, fn, span) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.id = id;
+    setBtn(b, label, aria); if (span) b.style.gridColumn = '1 / -1';
+    b.addEventListener('click', fn); sys.appendChild(b);
+  };
+  mk('btn-hint', 'HINT', 'Hint: ask ' + NAMES.robot, () => { if (speech) { endSpeech(); return; } askHint(); });
+  mk('btn-scan', 'SCAN', 'Scan: mark everything you can click', () => { if (mode === 'play' && !overlay) scanUntil = T.now + 3900; });
+  mk('btn-menu', 'MENU', 'Menu and how to play', () => { $('menu').hidden = !$('menu').hidden; resetArmed = false; setMenuLabels(); }, true);
+  setBtn($('back-btn'), 'STEP BACK', 'Step back');
+  $('back-btn').addEventListener('click', () => { if (speech) endSpeech(); else if (overlay && !overlay.locked) closeOverlay(); });
+  $('m-close').addEventListener('click', () => { $('menu').hidden = true; });
+  $('m-text').addEventListener('click', () => { S.opt.manual = !S.opt.manual; setMenuLabels(); persist(); });
+  $('m-reset').addEventListener('click', () => {
+    if (!resetArmed) { resetArmed = true; setMenuLabels(); return; }
+    if (busy) { $('m-reset').textContent = 'Finish or step back from what you are doing first'; resetArmed = false; return; }
+    resetArmed = false; $('menu').hidden = true;
+    clearSave(); S = freshState(); if (speech) endSpeech(); overlay = null; choiceResolve = null; useItem = null; verb = null;
+    titleFlow();
+  });
+  renderInv(); setClock(S.clock);
+}
+let resetArmed = false;
+function setMenuLabels() {
+  $('m-text').textContent = S.opt.manual ? 'Lines wait for a click (change)' : 'Lines move on by themselves (change)';
+  $('m-reset').textContent = resetArmed ? 'Really start over? Click again' : 'Start over';
+}
+/* =====================================================================
+   Room 1: the Physics Club (basement).  Puzzle: the pendulum and the key card.
+
+   Physics used: a pendulum released from rest climbs to the height it was
+   released from (energy conservation). The ball is integrated from
+   theta'' = -(g/L) sin(theta), so the far-side height comes out of the
+   simulation and is not scripted.
+   ===================================================================== */
+function backCache(r, sig, fn) {
+  if (r._sig !== sig) {
+    r._sig = sig;
+    if (!r._c) { r._c = document.createElement('canvas'); r._c.width = W * K; r._c.height = H * K; }
+    const g = ctxFor(r._c); g.clearRect(0, 0, W, H); fn(g);
+  }
+  return r._c;
+}
+function blockWall(g, x0, y0, x1, y1, base, mortar, hi, bh, bw, seed) {   // painted block: thin joints, a little texture
+  R(g, x0, y0, x1 - x0, y1 - y0, base);
+  speck(g, x0, y0, x1 - x0, y1 - y0, [mortar, hi], (x1 - x0) * (y1 - y0) / 6, seed);
+  let row = 0;
+  for (let y = y0; y < y1; y += bh, row++) {
+    if (y > y0) { R(g, x0, y, x1 - x0, 0.5, mortar); R(g, x0, y + 0.5, x1 - x0, 0.5, hi); }
+    for (let x = x0 + (row % 2 ? bw / 2 : 0); x < x1; x += bw) { R(g, x, y, 0.5, Math.min(bh, y1 - y), mortar); R(g, x + 0.5, y + 1, 0.5, Math.min(bh, y1 - y) - 1, hi); }
+  }
+}
+
+/* pendulum geometry, in pixels (26.33 px = 1 m in this room) */
+const PEND = { px: 190, py: 30, L: 88, r: 5, k: 9.81 * 26.33 / 88,     // k = g / L, in 1/s^2
+               theta: 0, omega: 0, free: false, turns: 0, onPass: null };
+const pendPos = th => [PEND.px + PEND.L * Math.sin(th), PEND.py + PEND.L * Math.cos(th)];
+const thetaForY = y => Math.acos((y - PEND.py) / PEND.L);               // angle at which the ball centre is at height y
+const HOLDS = {                                                        // where the ball can be let go from
+  floor: { y: 100, heroY: 150, step: 0 },
+  s1:    { y: 88,  heroY: 138, step: 1 },
+  s2:    { y: 76,  heroY: 126, step: 2 },
+  s3:    { y: 64,  heroY: 114, step: 3 }
+};
+for (const k in HOLDS) { const h = HOLDS[k]; h.th = thetaForY(h.y); h.bx = PEND.px - PEND.L * Math.sin(h.th); h.heroX = Math.round(h.bx - 9); }
+const TH_TOWER = Math.asin((231 - PEND.px) / PEND.L);                   // ball reaches the pizza boxes
+const TH_CARD = HOLDS.s2.th;                                            // ball centre level with the card
+const LADDER_GAP_X = 244, ROBOT_X = 265, FLOOR_Y = 154;
+
+function drawLadder(g, x, base) {            // two rails leaning together, three treads, a red cap
+  line(g, x - 8, base - 1, x - 3, base - 38, '#9aa1ad', 1.5); line(g, x - 7.5, base - 1, x - 2.5, base - 38, '#eef1f2', 0.5);
+  line(g, x + 6.5, base - 1, x + 1.5, base - 38, '#6b7180', 1.5);
+  for (const dy of [14, 26, 38]) {
+    const k = dy / 38 * 5;
+    R(g, x - 8 + k, base - dy, 16.5 - 2 * k, 2, dy === 38 ? '#eef1f2' : '#c9cfd6'); R(g, x - 8 + k, base - dy + 1.5, 16.5 - 2 * k, 0.5, '#6b7180');
+  }
+  R(g, x - 3.5, base - 40, 8, 2, '#e06a4f'); R(g, x - 3.5, base - 40, 8, 0.5, '#f08a70');
+  R(g, x - 9, base - 1, 3, 1, '#23262e'); R(g, x + 6, base - 1, 3, 1, '#23262e');
+}
+function drawBox(g, x, y, w) {                // a pizza box, seen edge-on
+  R(g, x, y, w, 3, '#deb887'); R(g, x, y, w, 0.5, '#f0d2a0'); R(g, x, y + 1, w, 0.5, '#c9a271'); R(g, x, y + 2.5, w, 0.5, '#8a5a3c'); R(g, x + w - 0.5, y, 0.5, 3, '#b9814f');
+  R(g, x + 2, y + 1.5, 2, 1, '#b33a3a'); R(g, x + w - 4, y + 1.5, 2, 1, '#3c8f4f');
+}
+function drawSlice(g, x, y) {                 // the last slice
+  for (let i = 0; i < 6; i++) R(g, x + i * 0.5, y + 2.5 - i * 0.5, 6 - i, 0.5, i ? '#f0b93a' : '#b9814f');
+  R(g, x + 2, y + 1.5, 1, 0.5, '#b33a3a'); R(g, x + 3.5, y + 1, 1, 0.5, '#f7e08a'); R(g, x + 2.5, y + 0.5, 0.5, 0.5, '#b33a3a');
+}
+function drawPackage(g, x, y) {               // the sealed box: tape, a red stamp, a label
+  R(g, x, y, 15, 10, '#b9814f'); R(g, x, y, 15, 2, '#deb887'); R(g, x, y, 15, 0.5, '#f0d2a0'); R(g, x + 14.5, y, 0.5, 10, '#8a5a3c'); R(g, x, y + 9.5, 15, 0.5, '#8a5a3c');
+  R(g, x + 6, y, 2.5, 10, '#deb887'); R(g, x + 6, y + 2, 0.5, 8, '#c9a271'); R(g, x + 8, y + 2, 0.5, 8, '#c9a271');
+  R(g, x + 1, y + 3.5, 4, 2.5, '#b33a3a'); R(g, x + 1.5, y + 4, 3, 0.5, '#f08a70'); R(g, x + 1.5, y + 5, 2, 0.5, '#f08a70');
+  R(g, x + 9.5, y + 4, 4.5, 3.5, '#eef1f2'); for (let i = 0; i < 4; i++) R(g, x + 10 + i, y + 4.5, 0.5, 1.5, '#23262e'); R(g, x + 10, y + 6.5, 3, 0.5, '#6b7180');
+}
+const KETTLE = ['..kkkkkk....', '.kSSSSSSk...', 'kSWSSSSSSkk.', 'kSWSSSSSSk.k', 'kSSSSSSSSkk.', 'kSSSSSSSSk..', 'kSSSSSSSSk..', 'kGGGGGGGGk..', '.kkkkkkkk...', 'kkkkkkkkkk..'];
+
+const club = {
+  walk: [[18, FLOOR_Y, 252, FLOOR_Y]],
+  fx: [],                              // flying boxes, ping-pong balls, the falling card
+  robotMood: 'idle',
+  robotPos() { return [ROBOT_X - 6, 150 + ROBOT_HEAD - 12]; },
+
+  onEnter() { PEND.theta = 0; PEND.omega = 0; PEND.free = false; this.fx = []; this.robotMood = 'idle'; this.cardFly = null; },
+
+  update(dt) {
+    // the pendulum, in steps of 2 ms
+    if (PEND.free) {
+      let left = dt / 1000;
+      while (left > 0) {
+        const h = Math.min(0.002, left); left -= h;
+        const before = PEND.omega;
+        PEND.omega += -PEND.k * Math.sin(PEND.theta) * h;
+        PEND.theta += PEND.omega * h;
+        if (before !== 0 && Math.sign(before) !== Math.sign(PEND.omega)) PEND.turns++;
+        if (PEND.onPass) PEND.onPass();
+      }
+    }
+    for (const p of this.fx) {
+      if (p.done) continue;
+      p.vy += 420 * dt / 1000; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
+      if (p.y >= p.floor) {
+        p.y = p.floor;
+        if (p.bounce && Math.abs(p.vy) > 40) { p.vy = -p.vy * p.bounce; p.vx *= 0.8; } else { p.vy = 0; p.vx *= 0.9; if (Math.abs(p.vx) < 4) p.done = true; }
+      }
+      if (p.x < 4 || p.x > 316) p.vx = -p.vx;
+    }
+  },
+
+  draw(g, t) {
+    const f = S.f;
+    g.drawImage(backCache(this, [f.doorOpen, f.gotBall, f.signZero, f.boxes, f.smash].join(), gg => this.back(gg)), 0, 0, W, H);
+    // fairy lights along the whiteboard, steam from the kettle
+    for (let i = 0; i < 10; i++) {
+      const on = (Math.floor(t / 600) + i) % 3, c = on === 0 ? '#f7e08a' : on === 1 ? '#e06a4f' : '#6c8fd6', lx = 68.5 + i * 6, ly = 35.5 + (i % 2);
+      alpha(g, 0.22, () => disc(g, lx, ly, 1.5, c)); R(g, lx, ly, 1, 1.5, c); R(g, lx, ly, 0.5, 0.5, '#ffffff');
+    }
+    for (let i = 0; i < 3; i++) { const u = ((t / 1400) + i / 3) % 1; alpha(g, 0.45 * (1 - u), () => R(g, 53.5 + Math.sin(u * 6 + i * 2) * 1.5, 111 - u * 10, 1 + u, 1, '#eef1f2')); }
+    // card on the shelf, with its lanyard hanging over the edge
+    if (!f.cardDown && !this.cardFly) {
+      R(g, 266, 80, 9, 2, '#eef1f2'); R(g, 266, 80, 3, 2, '#3f5fa8'); R(g, 270, 80.5, 1.5, 1, '#c98f62'); R(g, 266, 81.5, 9, 0.5, '#9aa1ad');
+      line(g, 268, 82, 266, 88, '#3f5fa8', 0.5); line(g, 266, 88, 268.5, 86.5, '#3f5fa8', 0.5); line(g, 268.5, 86.5, 269, 82, '#6c8fd6', 0.5);
+    }
+    // the pizza tower on the ladder / the ladder alone
+    if (!f.ladder) {
+      drawLadder(g, LADDER_GAP_X, 152);
+      if (!f.boxes) {
+        drawBox(g, 238, 135, 12); drawBox(g, 239, 123, 11);
+        for (let i = 0; i < 7; i++) drawBox(g, 237 + (i % 2), 111 - i * 3, 14);
+        drawSlice(g, 241, 88);
+      }
+    } else if (f.ladder === 'free' || f.ladder === 'shelf') drawLadder(g, LADDER_GAP_X, 152);
+    else if (f.ladder === 'pend') drawLadder(g, f.ladX || HOLDS.s1.heroX, 152);
+    // the robot and what has landed on it
+    line(g, ROBOT_X + 10, 140, 257, 143, '#f0b93a', 0.5); line(g, 257, 143, 254, 141, '#f0b93a', 0.5);   // charging cable
+    alpha(g, 0.3, () => R(g, ROBOT_X - 12, 149.5, 24, 1.5, '#000000'));
+    drawRobot(g, ROBOT_X, 150, speech && speech.who === 'vern' ? 'talk' : this.robotMood, t);
+    if (f.slice) drawSlice(g, ROBOT_X - 8, 150 + ROBOT_HEAD - 3);
+    if (f.cardDown && !has('card') && !this.cardFly) { R(g, ROBOT_X - 3, 150 + ROBOT_HEAD - 2, 9, 2, '#eef1f2'); R(g, ROBOT_X - 3, 150 + ROBOT_HEAD - 2, 3, 2, '#3f5fa8'); R(g, ROBOT_X + 1, 150 + ROBOT_HEAD - 1.5, 1.5, 1, '#c98f62'); }
+    const heldInFront = PEND.free || hero.pose === 'holdUp' || hero.pose === 'flinch';
+    if (!heldInFront) this.drawPend(g);
+    if (hero.visible && hero.y > 149) alpha(g, 0.3, () => R(g, hero.x - 7, hero.y - 0.5, 14, 1.5, '#000000'));   // a little shadow under the feet
+    drawHero(g);
+    if (heldInFront) this.drawPend(g);
+    // things in front of the walkway
+    this.front(g);
+    for (const p of this.fx) {
+      if (p.kind === 'box') drawBox(g, Math.round(p.x), Math.round(p.y) - 3, p.w);
+      else if (p.kind === 'slice') drawSlice(g, Math.round(p.x), Math.round(p.y) - 3);
+      else if (p.kind === 'pong') { if (!p.done || p.keep) { disc(g, p.x, p.y - 1.5, 0.5, '#eef1f2'); R(g, p.x + 0.5, p.y - 0.5, 0.5, 0.5, '#9aa1ad'); } }
+    }
+    if (this.cardFly) { const c = this.cardFly; R(g, c.x, c.y, c.w, c.h, '#eef1f2'); R(g, c.x, c.y, Math.min(3, c.w), c.h, '#3f5fa8'); }
+    if (this.bang) { text(g, this.bang.s, this.bang.x, this.bang.y, '#f0b93a', { anchor: 'c', outline: '#0b0d14' }); }
+  },
+
+  drawPend(g) {
+    const [bx, by] = pendPos(PEND.theta);
+    line(g, PEND.px, PEND.py + 1, bx, by, '#c9cfd6', 0.5);
+    disc(g, bx, by, PEND.r, '#4b2a6b');
+    ring(g, bx, by, PEND.r, '#34194f', 0.5);
+    alpha(g, 0.55, () => disc(g, bx - 2, by - 2, 1.5, '#8f63ad')); R(g, bx - 2, by - 3, 1, 0.5, '#d9bdf0');
+    for (const [hx, hy] of [[1.5, -1], [-0.5, 1], [2, 1.5]]) R(g, bx + hx, by + hy, 1, 1, '#1b0f2a');   // finger holes
+  },
+
+  back(g) {
+    const f = S.f;
+    // ceiling: slab, duct with seams and rivets, hot-water pipe on brackets
+    R(g, 0, 0, W, 20, '#15171f'); speck(g, 0, 0, W, 20, ['#1c1f29', '#101218'], 500, 3);
+    R(g, 0, 3, W, 8, '#3a3f4a'); R(g, 0, 3, W, 0.5, '#7a8190'); R(g, 0, 3.5, W, 0.5, '#565c69'); R(g, 0, 9, W, 2, '#2c3039'); R(g, 0, 10.5, W, 0.5, '#1b1e2b');
+    for (let x = 30; x < W; x += 58) { R(g, x, 3, 2, 8, '#23262e'); R(g, x + 2, 3, 0.5, 8, '#6b7180'); for (let y = 4.5; y < 10; y += 2) R(g, x + 0.5, y, 0.5, 0.5, '#9aa1ad'); }
+    R(g, 0, 14, W, 2, '#7a2430'); R(g, 0, 14, W, 0.5, '#d2565a'); R(g, 0, 14.5, W, 0.5, '#b33a3a'); R(g, 0, 15.5, W, 0.5, '#4f141c');
+    for (let x = 12; x < W; x += 46) { R(g, x, 11, 1, 3, '#23262e'); R(g, x - 1, 13.5, 3, 3, '#454a57'); R(g, x - 1, 13.5, 3, 0.5, '#7a8190'); }
+    // back wall: painted block, darker paint below
+    blockWall(g, 0, 20, W, 104, '#b9a47a', '#9f8a62', '#c9b68c', 12, 24, 21);
+    blockWall(g, 0, 104, W, 148, '#3d6a66', '#2f5450', '#4a7b76', 12, 24, 22);
+    R(g, 0, 103, W, 1.5, '#2c4f4d'); R(g, 0, 104.5, W, 0.5, '#5a8d87'); R(g, 0, 144, W, 4, '#1b1e2b'); R(g, 0, 144, W, 0.5, '#454a57');
+    // light from the two fluorescent tubes, shadow in the corners
+    for (const lx of [70, 204]) {
+      cone(g, lx + 22, 20, 50, 200, 128, '#f7e08a', 0.2);
+      R(g, lx - 2, 16, 48, 1, '#6b7180'); R(g, lx, 17, 44, 3, '#eef1f2'); R(g, lx, 17, 44, 0.5, '#c9cfd6'); R(g, lx - 1, 17, 1, 3, '#454a57'); R(g, lx + 44, 17, 1, 3, '#454a57');
+    }
+    shade(g, 0, 20, W, 7, '#000000', 0.35, 0); shade(g, 0, 20, 18, 128, '#000000', 0.42, 0, true); shade(g, 302, 20, 18, 128, '#000000', 0, 0.42, true); shade(g, 0, 132, W, 12, '#000000', 0, 0.22);
+    // floor
+    R(g, 0, 148, W, 32, '#3b3f46');
+    for (let j = 0; j < 4; j++) for (let i = -1; i < 21; i++) {
+      const tx = i * 16 - j * 4, ty = 148 + j * 8, lite = (i + j) % 2;
+      R(g, tx, ty, 16, 8, lite ? '#42474f' : '#393d44'); R(g, tx, ty, 16, 0.5, lite ? '#4d525b' : '#42464e'); R(g, tx, ty, 0.5, 8, '#30343b');
+    }
+    speck(g, 0, 148, W, 32, ['#4d525b', '#30343b'], 520, 31);
+    R(g, 0, 148, W, 0.5, '#15171f'); shade(g, 0, 148, W, 5, '#000000', 0.3, 0); shade(g, 0, 166, W, 14, '#000000', 0, 0.3);
+    // rug
+    R(g, 54, 158, 76, 20, '#6b1f2a'); R(g, 55, 159, 74, 18, '#8f3a3a'); R(g, 56.5, 160.5, 71, 15, '#7a2430'); R(g, 57, 161, 70, 14, '#8f3a3a');
+    for (let x = 60; x < 124; x += 8) { R(g, x + 1.5, 166, 3, 0.5, '#f0b93a'); R(g, x + 1, 166.5, 4, 1, '#d98a2b'); R(g, x + 1.5, 167.5, 3, 0.5, '#f0b93a'); R(g, x + 2.5, 163.5, 1, 1, '#deb887'); R(g, x + 2.5, 170.5, 1, 1, '#deb887'); }
+    for (let y = 158.5; y < 178; y += 1) { R(g, 53, y, 1, 0.5, '#deb887'); R(g, 130, y, 1, 0.5, '#deb887'); }
+
+    // door to the stairs
+    R(g, 8, 72, 30, 76, '#23262e'); R(g, 8, 72, 30, 0.5, '#454a57'); R(g, 10, 74, 26, 74, '#566b63'); R(g, 10, 74, 26, 0.5, '#7d9389'); R(g, 10, 74, 1.5, 74, '#6d8279'); R(g, 34.5, 74, 1.5, 74, '#3f5049');
+    R(g, 13, 106, 20, 28, '#4f635b'); R(g, 13, 106, 20, 0.5, '#3f5049'); R(g, 13, 106, 0.5, 28, '#3f5049'); R(g, 13, 133.5, 20, 0.5, '#6d8279'); R(g, 32.5, 106, 0.5, 28, '#6d8279');
+    R(g, 14, 79, 18, 24, '#23262e'); R(g, 15, 80, 16, 22, '#1b2430'); shade(g, 15, 80, 16, 22, '#6c8fd6', 0.22, 0); mesh(g, 15, 80, 16, 22, '#3a4c66', 6);
+    alpha(g, 0.2, () => line(g, 17, 99, 26, 82, '#eef1f2', 1));
+    R(g, 29, 111, 5, 2, '#c9cfd6'); R(g, 29, 111, 5, 0.5, '#eef1f2'); R(g, 32.5, 110, 2, 4, '#9aa1ad'); R(g, 29, 113, 5, 0.5, '#454a57');
+    R(g, 10, 138, 26, 8, '#6b7180'); R(g, 10, 138, 26, 0.5, '#9aa1ad'); for (let x = 11.5; x < 35; x += 4) R(g, x, 139, 0.5, 0.5, '#c9cfd6');
+    R(g, 9, 82, 1, 4, '#9aa1ad'); R(g, 9, 126, 1, 4, '#9aa1ad');
+    glow(g, 23, 65, 14, '#e06a4f', 0.012);
+    R(g, 10.5, 60.5, 25, 10, '#23262e'); R(g, 11, 61, 24, 9, '#3b0f16'); text(g, 'EXIT', 13, 62, '#ff8a6a');
+    R(g, 40, 103, 6, 10, '#23262e'); R(g, 40, 103, 6, 0.5, '#454a57'); R(g, 41, 104, 4, 3, '#0b0d14'); glow(g, 42.5, 105, 3, f.doorOpen ? '#6cff8f' : '#e06a4f', 0.05); R(g, 42, 105, 2, 1, f.doorOpen ? '#6cff8f' : '#e06a4f');
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) R(g, 41 + i * 1.5, 108.5 + j * 1.5, 1, 1, '#6b7180');
+
+    // fridge, kettle, a mug
+    R(g, 47, 124, 17, 24, '#c9cfd6'); R(g, 47, 124, 17, 0.5, '#ffffff'); R(g, 47, 124, 0.5, 24, '#eef1f2'); R(g, 61, 124, 3, 24, '#9aa1ad'); R(g, 47, 132, 14, 0.5, '#6b7180'); R(g, 47, 132.5, 14, 0.5, '#eef1f2');
+    R(g, 49, 127, 1, 4, '#454a57'); R(g, 49.5, 127, 0.5, 4, '#9aa1ad'); R(g, 49, 135, 1, 8, '#454a57'); R(g, 49.5, 135, 0.5, 8, '#9aa1ad');
+    R(g, 53, 126.5, 3, 3, '#f0b93a'); R(g, 53.5, 127, 2, 0.5, '#5c3f2e'); R(g, 53.5, 128, 1.5, 0.5, '#5c3f2e');
+    disc(g, 58, 137, 1, '#b33a3a'); R(g, 53, 138, 4, 4, '#eef1f2'); R(g, 53.5, 138.5, 3, 2, '#6c8fd6'); R(g, 54, 140, 1.5, 1, '#3c8f4f');
+    R(g, 47, 147, 17, 1, '#454a57');
+    spr(g, 48, 113, KETTLE); R(g, 51, 115.5, 0.5, 3, '#ffffff');
+    R(g, 60, 119, 3, 5, '#eef1f2'); R(g, 60, 119, 3, 1, '#b33a3a'); R(g, 63, 120, 1, 2.5, '#c9cfd6'); R(g, 60, 119, 0.5, 5, '#ffffff');
+
+    // whiteboard with half-erased work
+    R(g, 66, 36, 60, 46, '#6b7180'); R(g, 66, 36, 60, 0.5, '#c9cfd6'); R(g, 66, 36, 0.5, 46, '#c9cfd6'); R(g, 67, 37, 58, 44, '#9aa1ad');
+    R(g, 68, 38, 56, 40, '#e9edf0'); shade(g, 68, 38, 56, 40, '#a9c6f2', 0.2, 0);
+    alpha(g, 0.6, () => { R(g, 70, 49.5, 24, 5, '#d3d9de'); R(g, 98, 57, 22, 12, '#d3d9de'); });
+    tiny(g, 'KETTLE FUND', 70, 40, '#3c8f4f'); tiny(g, 'ALL OWE $2', 70, 44.5, '#3c8f4f');
+    line(g, 70, 51, 80, 51, '#9db3da', 0.5); line(g, 70, 53, 90, 53, '#9db3da', 0.5);
+    line(g, 70, 57, 90, 57, '#b33a3a', 0.5); line(g, 70, 59.5, 84, 59.5, '#3f5fa8', 0.5); line(g, 70, 62, 88, 62, '#3f5fa8', 0.5);
+    line(g, 104, 41, 120, 41, '#454a57', 0.5); line(g, 108, 41, 108, 46, '#9aa1ad', 0.5); line(g, 108, 41, 115, 51, '#454a57', 0.5); disc(g, 115, 52, 1.5, '#b33a3a'); text(g, '?', 118, 43, '#b33a3a');
+    line(g, 71, 67, 74, 71, '#3c8f4f', 1); line(g, 74, 71, 80, 64, '#3c8f4f', 1); line(g, 84, 67, 93, 67, '#3c8f4f', 0.5); line(g, 84, 70, 90, 70, '#9cc9a6', 0.5);
+    line(g, 100, 59, 118, 67, '#d9a0a0', 0.5); line(g, 100, 67, 118, 59, '#d9a0a0', 0.5); line(g, 100, 59, 118, 59, '#d9a0a0', 0.5); line(g, 100, 67, 118, 67, '#d9a0a0', 0.5);
+    tiny(g, 'DO NOT ERASE', 89.5, 73, '#b33a3a');
+    R(g, 67, 79, 58, 2, '#6b7180'); R(g, 67, 79, 58, 0.5, '#c9cfd6');
+    for (const [mx, mc] of [[72, '#b33a3a'], [78, '#3f5fa8'], [84, '#3c8f4f']]) { R(g, mx, 78, 4, 1.5, '#eef1f2'); R(g, mx, 78, 1.5, 1.5, mc); }
+    R(g, 112, 77, 8, 2.5, '#454a57'); R(g, 112, 77, 8, 0.5, '#9aa1ad');
+    R(g, 67, 35, 59, 0.5, '#454a57');
+
+    // posters and flyers
+    R(g, 132, 40, 22, 30, '#e8dfc4'); R(g, 132, 40, 22, 0.5, '#f6efd9'); R(g, 153.5, 40, 0.5, 30, '#b9a47a'); R(g, 132, 69.5, 22, 0.5, '#b9a47a');     // pendulum print
+    R(g, 131, 39, 3, 2.5, '#c9cfd6'); R(g, 152, 39, 3, 2.5, '#c9cfd6');
+    R(g, 141.5, 43, 3, 0.5, '#3b2a22'); line(g, 143, 43.5, 136, 54, '#5c3f2e', 0.5); line(g, 143, 43.5, 150, 54, '#5c3f2e', 0.5); line(g, 143, 43.5, 143, 58.5, '#b9a47a', 0.5);
+    disc(g, 136, 54.5, 1, '#b33a3a'); disc(g, 150, 54.5, 1, '#b33a3a'); alpha(g, 0.4, () => disc(g, 143, 59, 1, '#b33a3a'));
+    for (let x = 134; x < 153; x += 2) R(g, x, 51.5, 1, 0.5, '#3f5fa8');
+    tiny(g, 'GALILEO', 143, 62.5, '#5c3f2e', 'c'); R(g, 136, 67, 14, 0.5, '#8a5a3c');
+    R(g, 158, 46, 18, 24, '#2f3f73'); R(g, 158, 46, 18, 0.5, '#6c8fd6'); R(g, 160, 48, 14, 11, '#0b0d14');                                              // movie night
+    speck(g, 160, 48, 14, 11, ['#eef1f2', '#8f9bbd'], 9, 77);
+    disc(g, 163, 55, 1.5, '#c9cfd6'); R(g, 162.5, 54, 1, 1, '#9aa1ad');
+    R(g, 168, 50, 2, 5, '#eef1f2'); R(g, 168.5, 49, 1, 1, '#b33a3a'); R(g, 167, 54, 1, 1.5, '#b33a3a'); R(g, 170, 54, 1, 1.5, '#b33a3a'); R(g, 168.5, 55, 1, 2, '#f0b93a');
+    tiny(g, 'MOVIE', 167, 60.5, '#f0b93a', 'c'); tiny(g, 'NIGHT', 167, 64.5, '#eef1f2', 'c');
+    R(g, 204, 52, 14, 18, '#f7e08a'); R(g, 204, 52, 14, 0.5, '#fff3b8'); R(g, 217.5, 52, 0.5, 18, '#d9b84f'); disc(g, 210.5, 51.5, 0.5, '#b33a3a');         // course flyer
+    R(g, 205, 54, 12, 5, '#1f2a4d'); tiny(g, 'PHYS', 211, 54.8, '#f0b93a', 'c');
+    tiny(g, '2500', 211, 60, '#1f2a4d', 'c'); R(g, 206, 65, 10, 0.5, '#6b7180'); R(g, 206, 66.5, 7, 0.5, '#6b7180'); R(g, 206, 68, 9, 0.5, '#6b7180');
+    R(g, 231.5, 37.5, 25, 33, '#454a57'); R(g, 232, 38, 24, 32, '#0b0d14');                                                                               // strobe photo
+    for (let i = 0; i < 6; i++) {
+      const yy = 41 + i * i * 0.8;
+      for (let x = 234; x < 254; x += 2) R(g, x, yy + 0.5, 0.5, 0.5, '#2a2d36');
+      disc(g, 236, yy, 0.5, '#eef1f2'); disc(g, 236 + i * 3, yy, 0.5, '#f0b93a');
+    }
+    tiny(g, 'STROBE', 244, 65.5, '#9aa1ad', 'c');
+
+    // couch, with the ball-stack demo sitting on it
+    R(g, 70, 116, 46, 16, '#9a7b3a'); R(g, 70, 116, 46, 1, '#b3944c'); R(g, 70, 116, 46, 0.5, '#c9aa5e'); speck(g, 70, 117, 46, 15, ['#8a6d32', '#a98a45'], 130, 41);
+    R(g, 92.5, 118, 0.5, 13, '#7d6330'); R(g, 93, 118, 0.5, 13, '#b3944c');
+    R(g, 66, 124, 6, 23, '#8a6d32'); R(g, 114, 124, 6, 23, '#7d6330'); R(g, 66, 124, 6, 1.5, '#b3944c'); R(g, 114, 124, 6, 1.5, '#a98a45'); R(g, 66, 124, 0.5, 23, '#a98a45');
+    R(g, 72, 131, 42, 9, '#a98a45'); R(g, 72, 131, 42, 0.5, '#c9aa5e'); speck(g, 72, 131.5, 42, 8, ['#9a7b3a', '#b3944c'], 90, 42); R(g, 93, 131, 0.5, 9, '#8a6d32');
+    R(g, 72, 140, 42, 6, '#6e5628'); R(g, 72, 140, 42, 0.5, '#544220'); R(g, 68, 146, 3, 2, '#23262e'); R(g, 115, 146, 3, 2, '#23262e');
+    R(g, 96, 135, 6, 1, '#9aa1ad'); R(g, 96, 135, 6, 0.5, '#c9cfd6'); R(g, 98, 133, 1, 5, '#9aa1ad');                                                      // duct-tape patch
+    R(g, 101, 121, 10, 10, '#b33a3a'); R(g, 101, 121, 10, 1, '#e06a4f'); R(g, 101.5, 121, 9, 0.5, '#f08a70'); R(g, 101, 130.5, 10, 0.5, '#7a2430'); R(g, 105.5, 125.5, 1, 1, '#7a2430');
+    disc(g, 80, 126, 5, '#d98a2b'); ring(g, 80, 126, 5, '#a8641c', 0.5); alpha(g, 0.35, () => disc(g, 78, 124, 1.5, '#f7c97a'));
+    line(g, 75, 126, 85, 126, '#5c3f2e', 0.5); line(g, 80, 121, 80, 131, '#5c3f2e', 0.5); line(g, 76.5, 122.5, 78, 126, '#5c3f2e', 0.5); line(g, 78, 126, 76.5, 129.5, '#5c3f2e', 0.5); line(g, 83.5, 122.5, 82, 126, '#5c3f2e', 0.5); line(g, 82, 126, 83.5, 129.5, '#5c3f2e', 0.5);
+    if (!f.gotBall) { disc(g, 88, 129, 2, '#e0508f'); R(g, 87, 127.5, 1, 1, '#ffb3d0'); R(g, 88, 130.5, 2, 0.5, '#8f2a58'); }
+
+    // bench with the pendulum frame bolted to it
+    R(g, 152, 124, 74, 3, '#b9814f'); R(g, 152, 124, 74, 0.5, '#deb887'); for (let x = 156; x < 222; x += 9) R(g, x, 125 + ((x >> 1) % 2) * 0.5, 5, 0.5, '#a26c48');
+    R(g, 152, 127, 74, 2, '#8a5a3c'); R(g, 152, 128.5, 74, 0.5, '#5c3f2e');
+    shade(g, 157, 129, 64, 13, '#000000', 0.4, 0.1);
+    R(g, 154, 129, 3, 19, '#5c3f2e'); R(g, 154, 129, 0.5, 19, '#8a5a3c'); R(g, 221, 129, 3, 19, '#5c3f2e'); R(g, 221, 129, 0.5, 19, '#8a5a3c'); R(g, 157, 142, 64, 2, '#5c3f2e'); R(g, 157, 142, 64, 0.5, '#8a5a3c');
+    R(g, 160, 132, 22, 10, '#b33a3a'); R(g, 160, 132, 22, 2, '#e06a4f'); R(g, 160, 132, 22, 0.5, '#f08a70'); R(g, 160, 134, 22, 0.5, '#7a2430'); R(g, 181.5, 132, 0.5, 10, '#7a2430');   // toolbox
+    R(g, 167, 130, 8, 0.5, '#9aa1ad'); R(g, 167, 130, 0.5, 2, '#9aa1ad'); R(g, 174.5, 130, 0.5, 2, '#9aa1ad'); R(g, 169.5, 135.5, 3, 2.5, '#f0b93a'); R(g, 170.5, 136, 1, 1, '#5c3f2e');
+    R(g, 188, 133, 18, 9, '#2f3f73'); R(g, 188, 133, 18, 0.5, '#6c8fd6'); for (let x = 189.5; x < 205; x += 3) R(g, x, 134.5, 1.5, 6, '#141b33'); R(g, 188, 137.5, 18, 0.5, '#3f5fa8');   // crate of cables
+    line(g, 191, 133, 196, 129.5, '#0b0d14', 0.5); line(g, 196, 129.5, 201, 133, '#0b0d14', 0.5); line(g, 194, 133, 199, 130.5, '#b33a3a', 0.5); line(g, 199, 130.5, 203, 133, '#b33a3a', 0.5); line(g, 190, 133, 192, 131, '#f0b93a', 0.5);
+    R(g, 212, 122, 14, 2, '#454a57'); R(g, 212, 122, 14, 0.5, '#7a8190'); R(g, 213, 121.5, 1.5, 0.5, '#c9cfd6'); R(g, 223, 121.5, 1.5, 0.5, '#c9cfd6');
+    R(g, 220, 28, 3, 94, '#6b7180'); R(g, 220, 28, 0.5, 94, '#c9cfd6'); R(g, 222.5, 28, 0.5, 94, '#454a57'); R(g, 186, 27, 37, 3, '#6b7180'); R(g, 186, 27, 37, 0.5, '#c9cfd6'); R(g, 186, 29.5, 37, 0.5, '#454a57');
+    line(g, 220, 46, 205, 30, '#565c69', 1); line(g, 220, 45.5, 205.5, 30, '#9aa1ad', 0.5); R(g, 189, 30, 3, 1.5, '#c9cfd6'); R(g, 190, 31, 1, 1, '#9aa1ad');
+    for (const by of [40, 70, 100]) R(g, 221, by, 1, 1, '#454a57');
+
+    // storage cage and the high shelf above it
+    R(g, 262, 90, 58, 58, '#171a25');
+    R(g, 268, 126, 16, 20, '#5c3f2e'); R(g, 268, 126, 16, 2, '#8a5a3c'); R(g, 268, 126, 16, 0.5, '#b9814f'); R(g, 275, 126, 2, 20, '#8a5a3c');
+    R(g, 288, 118, 14, 12, '#6b7180'); R(g, 288, 118, 14, 0.5, '#9aa1ad'); R(g, 290, 120, 10, 7, '#0f2a1c'); line(g, 291, 124, 294, 122, '#3c8f4f', 0.5); line(g, 294, 122, 298, 125, '#3c8f4f', 0.5); R(g, 292, 130, 6, 16, '#454a57');
+    disc(g, 310, 112, 6, '#7a8190'); alpha(g, 0.5, () => disc(g, 308, 110, 1.5, '#c9cfd6')); R(g, 309, 118, 3, 28, '#454a57'); R(g, 309, 118, 0.5, 28, '#6b7180'); R(g, 306, 144, 9, 2, '#23262e');
+    mesh(g, 262, 92, 58, 56, '#596070', 4);
+    R(g, 262, 90, 58, 2, '#9aa1ad'); R(g, 262, 90, 58, 0.5, '#eef1f2'); R(g, 262, 90, 2, 58, '#9aa1ad'); R(g, 262, 90, 0.5, 58, '#eef1f2'); R(g, 292, 92, 2, 56, '#7a8190'); R(g, 318, 90, 2, 58, '#6b7180'); R(g, 262, 146, 58, 2, '#6b7180');
+    ring(g, 290.5, 114.5, 1.5, '#c9cfd6', 0.5); R(g, 288.5, 115.5, 5, 5, '#f0b93a'); R(g, 288.5, 115.5, 5, 0.5, '#f7e08a'); R(g, 290.5, 117.5, 1, 1.5, '#5c3f2e');
+    R(g, 295.5, 94.5, 22, 18, '#23262e'); R(g, 296, 95, 21, 17, '#eef1f2'); R(g, 296, 95, 21, 4.5, '#b33a3a'); tiny(g, 'SAFETY', 306.5, 95.6, '#eef1f2', 'c');
+    text(g, f.signZero ? '0' : '12', 306.5, 100.5, '#0b0d14', { anchor: 'c' }); tiny(g, 'DAYS', 306.5, 108.2, '#6b7180', 'c');
+    R(g, 272, 82, 48, 2, '#8a5a3c'); R(g, 272, 82, 48, 0.5, '#b9814f'); R(g, 272, 84, 48, 0.5, '#5c3f2e');
+    for (const bx of [281, 311]) { line(g, bx, 84.5, bx, 89.5, '#454a57', 1); line(g, bx, 89, bx + 4.5, 84.5, '#454a57', 0.5); }
+    if (!f.smash) { R(g, 286, 68, 22, 14, '#deb887'); R(g, 286, 68, 22, 2, '#c9a271'); R(g, 286, 68, 22, 0.5, '#f0d2a0'); R(g, 307.5, 68, 0.5, 14, '#b9814f'); R(g, 288.5, 71.5, 17, 9, '#eef1f2'); tiny(g, 'PING', 297, 72.3, '#b33a3a', 'c'); tiny(g, 'PONG', 297, 76.3, '#b33a3a', 'c'); }
+    else { R(g, 290, 78, 22, 4, '#deb887'); R(g, 290, 78, 22, 0.5, '#f0d2a0'); R(g, 290, 78, 2, 4, '#b9814f'); }
+    R(g, 312, 74, 4, 4, '#f0b93a'); R(g, 311, 73, 6, 1.5, '#f7e08a'); R(g, 312.5, 74.5, 0.5, 3, '#fff3b8'); R(g, 313.5, 78, 1, 2, '#d98a2b'); R(g, 312, 80, 4, 2, '#5c3f2e');
+    R(g, 250, 138, 5, 6, '#eef1f2'); R(g, 250, 138, 5, 0.5, '#ffffff'); R(g, 251.5, 139.5, 0.5, 1.5, '#0b0d14'); R(g, 253, 139.5, 0.5, 1.5, '#0b0d14'); R(g, 252, 142, 1, 1, '#0b0d14');   // wall outlet
+
+    // pizza boxes after they have been moved by hand
+    if (f.boxes === 'neat') for (let i = 0; i < 5; i++) drawBox(g, 226, 145 - i * 3, 14);
+  },
+
+  front(g) {
+    const f = S.f;
+    // coffee table, in front of the walkway
+    alpha(g, 0.3, () => R(g, 63, 170.5, 50, 1.5, '#000000'));
+    R(g, 64, 158, 48, 3, '#8a5a3c'); R(g, 64, 158, 48, 0.5, '#deb887'); R(g, 64, 158.5, 48, 0.5, '#b9814f'); R(g, 64, 160.5, 48, 0.5, '#5c3f2e'); for (let x = 68; x < 108; x += 11) R(g, x, 159.5, 6, 0.5, '#7a4f35');
+    R(g, 66, 161, 2, 10, '#5c3f2e'); R(g, 66, 161, 0.5, 10, '#8a5a3c'); R(g, 108, 161, 2, 10, '#5c3f2e'); R(g, 108, 161, 0.5, 10, '#8a5a3c'); R(g, 68, 166, 40, 1, '#5c3f2e'); R(g, 68, 166, 40, 0.5, '#7a4f35');
+    R(g, 67, 155, 8, 3, '#3f5fa8'); R(g, 67, 155, 8, 0.5, '#6c8fd6'); R(g, 67, 157, 8, 0.5, '#eef1f2'); R(g, 68, 153, 7, 2, '#b33a3a'); R(g, 68, 153, 7, 0.5, '#e06a4f'); R(g, 68, 154.5, 7, 0.5, '#eef1f2');
+    R(g, 100, 154, 4, 4, '#eef1f2'); R(g, 100, 154, 4, 0.5, '#ffffff'); R(g, 100.5, 154.5, 3, 0.5, '#5c3f2e'); R(g, 104, 155, 1, 2, '#c9cfd6');
+    if (!has('package') && !f.packageGone) drawPackage(g, 80, 148);
+    if (f.boxes === 'mess') { drawBox(g, 214, 172, 14); drawBox(g, 232, 165, 13); drawBox(g, 199, 176, 12); drawBox(g, 240, 175, 14); drawBox(g, 222, 161, 12); }
+  },
+
+  /* ---------- hotspots ---------- */
+  hots: []
+};
+rooms.club = club; club.id = 'club';
+
+/* ---------- the pendulum sequences ---------- */
+async function climb(toY) {
+  const y0 = hero.y, n = Math.max(1, Math.round(Math.abs(toY - y0) / 12));
+  for (let i = 1; i <= n; i++) { await tween(150, u => { hero.y = lerp(y0 + (toY - y0) * (i - 1) / n, y0 + (toY - y0) * i / n, u); }); await sleep(50); }
+}
+function burst(kind, n, x, y, o) {
+  const r = rnd(7 + n);
+  for (let i = 0; i < n; i++) club.fx.push(Object.assign({ kind, x: x + r() * 10 - 5, y: y - i * (o.dy || 0), vx: (o.vx || 0) + (r() - 0.5) * (o.spread || 60), vy: -(o.up || 60) * r(), floor: (o.floor || 150) + r() * (o.depth || 24), w: 12 + Math.floor(r() * 3) }, o.extra || {}));
+}
+async function usePendulum() {
+  if (S.f.cardDown) { await say('sam', "It's done its job. Seven kilos of job. I'm leaving it alone."); return; }
+  if (S.f.ladder !== 'pend') { await swing('floor'); return; }
+  const v = await choose([
+    { label: 'Let the ball go from the floor', v: 'floor' },
+    { label: 'Let it go from the first step', v: 's1' },
+    { label: 'Let it go from the second step', v: 's2' },
+    { label: 'Let it go from the very top', v: 's3' },
+    { label: 'Leave it for now', v: null }]);
+  if (v) await swing(v);
+}
+async function swing(which) {
+  const f = S.f, hold = HOLDS[which], first = !f.swung;
+  f.swung = (f.swung || 0) + 1;
+  // get into position with the ball
+  await walkTo(hold.heroX, FLOOR_Y);
+  if (hold.step) { f.ladX = hold.heroX; hero.y = 150; hero.dir = 1; await climb(hold.heroY); } else { hero.y = 150; }
+  hero.dir = 1; hero.pose = 'holdUp';
+  await tween(500, u => { PEND.theta = -hold.th * ease(u); });
+  if (which === 'floor') await say('sam', first ? "I'll pull it back as high as I can reach, and let go." : "From the floor, as high as I can reach.");
+  else if (which === 's1') await say('sam', "First step. Here goes.");
+  else if (which === 's2') await say('sam', "Second step. That puts the ball level with the card.");
+  else await say('sam', "From the very top. More is more.");
+  // let go: from here on the ball follows the equation of motion
+  PEND.theta = -hold.th; PEND.omega = 0; PEND.turns = 0; PEND.free = true; hero.pose = 'stand';
+  let hitTower = false, hitCard = false, loss = false;
+  PEND.onPass = () => {
+    if (!f.ladder && !f.boxes && !hitTower && PEND.omega > 0 && PEND.theta >= TH_TOWER) {
+      hitTower = true; loss = true; PEND.omega *= 0.94;                    // the boxes take a little energy
+      f.boxes = 'flying'; club.robotMood = 'alarm';
+      burst('box', 9, 243, 112, { dy: 3, vx: 50, spread: 90, up: 120, floor: 160, depth: 16 });
+      club.fx.push({ kind: 'slice', x: 244, y: 90, vx: 26, vy: -90, floor: 150 + ROBOT_HEAD, w: 6 });
+    }
+    if (which === 's3' && !hitCard && PEND.omega > 0 && PEND.theta >= TH_CARD) {
+      hitCard = true; loss = true; PEND.omega *= 0.9;                      // it arrives with speed to spare
+      f.smash = 1; club.robotMood = 'alarm'; club.bang = { s: 'WHACK', x: 270, y: 56 };
+      flyCard(true);
+      burst('pong', 46, 296, 76, { vx: -40, spread: 150, up: 160, floor: 152, depth: 24, extra: { bounce: 0.72 } });
+    }
+  };
+  await until(() => PEND.turns >= 1);
+  if (which === 's1') { club.bang = { s: 'TINK', x: 262, y: 74 }; if (!f.signZero) f.signZero = 1; }
+  if (which === 's2') flyCard(false);
+  if (first) { await until(() => PEND.theta < -hold.th * 0.45 || PEND.turns >= 2); hero.pose = 'flinch'; }
+  await until(() => PEND.turns >= 2);
+  PEND.free = false; PEND.onPass = null; PEND.omega = 0; club.bang = null;
+  if (first) await sleep(700);
+  hero.pose = 'holdUp';
+  if (hitTower) { f.boxes = 'mess'; f.slice = 1; club.fx = club.fx.filter(p => p.kind === 'pong'); }
+  await sleep(250);
+  // what just happened
+  if (which === 'floor') {
+    if (hitTower) {
+      await lines(['sam', "It flattened the pizza tower and still fell far short of the shelf."],
+                  ['sam', "And it came back to where I let go. A hair short, even: it spent a little on the pizza."],
+                  ['vern', "It never comes back higher than it started. I have watched four hundred students flinch anyway."],
+                  ['vern', "Also, there is pineapple on my chassis."],
+                  ['sam', "Hey. There was a stepladder under all that."]);
+    } else if (first) {
+      await lines(['sam', "...It stopped. Right where I let go of it, and not a centimetre higher."],
+                  ['vern', "It never comes back higher than it started. I have watched four hundred students flinch anyway."],
+                  ['sam', "And on the far side it only got as high as my hands. The card is a lot higher than my hands."]);
+    } else await say('sam', "Same again. It climbs as high as my hands on the far side, and the card is a lot higher than my hands.");
+  } else if (which === 's1') {
+    await say('sam', "So close. It touched the cage one step's height below the shelf, and stopped.");
+    if (f.signZero === 1) { f.signZero = 2; await lines(['vern', "That sign said twelve days. I was proud of twelve."]); }
+  } else if (which === 's2') {
+    f.cardDown = 'nudge';
+    await lines(['sam', "Yes! Up to exactly the height it started from. Enough to tip the card off the edge."],
+                ['vern', "Adequate. The card is on my head. Remove it."]);
+  } else {
+    f.cardDown = 'smash';
+    await lines(['sam', "It was still moving fast when it got to the shelf. That was a lot more height than it needed."],
+                ['vern', "Four hundred and ninety-nine ping-pong balls on the floor. The five hundredth is in my vent."],
+                ['vern', "The card is on my head. Remove it."]);
+  }
+  if (f.cardDown) note('pendulum');
+  // ease the ball back to rest and come down
+  const th0 = PEND.theta;
+  hero.pose = 'stand';
+  await tween(650, u => { PEND.theta = th0 * (1 - ease(u)); });
+  PEND.theta = 0;
+  if (hold.step) await climb(150);
+  hero.y = FLOOR_Y; club.robotMood = 'idle';
+  for (const p of club.fx) p.done = true;
+  club.fx = [];
+}
+function flyCard(hard) {                 // the card leaves the shelf and ends up on the robot
+  const x0 = 266, y0 = 80, x1 = ROBOT_X - 3, y1 = 150 + ROBOT_HEAD - 2;
+  club.cardFly = { x: x0, y: y0, w: 9, h: 2 };
+  S.f.cardDown = S.f.cardDown || 'air';
+  tween(hard ? 1500 : 1300, u => {
+    const c = club.cardFly; if (!c) return;
+    const sway = Math.sin(u * 9) * 7 * (1 - u);
+    c.x = lerp(x0, x1, u) + sway; c.y = hard ? y0 - 44 * Math.sin(Math.min(1, u * 2.2) * Math.PI) * (u < 0.46 ? 1 : 0) + (u < 0.46 ? 0 : (y1 - y0) * ((u - 0.46) / 0.54)) : lerp(y0, y1, u * u);
+    c.w = Math.floor(u * 12) % 2 ? 9 : 7; c.h = Math.floor(u * 12) % 2 ? 2 : 3;
+  }).then(() => { club.cardFly = null; });
+}
+
+/* ---------- ladder and pizza ---------- */
+async function clearTower() {
+  await lines(['sam', "I'll move the tower. Carefully. It can smell fear."]);
+  hero.pose = 'reach'; await sleep(500); S.f.boxes = 'neat'; hero.pose = 'stand';
+  await lines(['sam', "There. A stepladder, three steps, lightly seasoned."],
+              ['vern', "The slice stays in its box. Club bylaw seven."]);
+}
+async function takeLadder() {
+  const f = S.f;
+  if (!f.ladder && !f.boxes) { await clearTower(); return; }
+  hero.pose = 'reach'; await sleep(350); hero.pose = 'stand';
+  f.ladder = 'inv'; give('ladder');
+  await say('sam', "One stepladder. I feel taller already.");
+}
+async function placeLadder() {
+  await walkTo(HOLDS.s1.heroX + 14, FLOOR_Y); hero.dir = -1; hero.pose = 'reach'; await sleep(350); hero.pose = 'stand';
+  S.f.ladder = 'pend'; S.f.ladX = HOLDS.s1.heroX; take('ladder');
+  await say('sam', "There. Right where the ball swings back to. Now I can let it go from higher up.");
+}
+async function ladderAtShelf() {
+  const f = S.f;
+  if (f.cardDown) { await say('sam', "The card's not up there any more."); return; }
+  await walkTo(LADDER_GAP_X, FLOOR_Y); f.ladder = 'shelf'; take('ladder');
+  hero.y = 150; hero.dir = 1; await climb(114); hero.pose = 'reachUp'; await sleep(700);
+  await lines(['sam', "Nnngh. Half a metre short. And the only floor closer to the shelf is under " + NAMES.robot + "."],
+              ['vern', "I am charging. I move at eighty percent. There is a laminated sign."],
+              ['sam', "So I can't get myself up to the card. Something else will have to go up there for me."]);
+  hero.pose = 'stand'; await climb(150); hero.y = FLOOR_Y;
+  f.ladder = 'inv'; give('ladder');
+}
+
+/* ---------- talking to the robot ---------- */
+async function talkRobot() {
+  const f = S.f;
+  for (;;) {
+    const opts = [{ label: 'Any ideas?', v: 'hint' }];
+    if (!f.askedBox) opts.push({ label: "What's in the package?", v: 'box' });
+    if (!f.askedName) opts.push({ label: 'Remind me why you are called ' + NAMES.robot + '?', v: 'name' });
+    if (!f.askedHw) opts.push({ label: 'Have you looked at my tutorial problems?', v: 'hw' });
+    opts.push({ label: 'Never mind.', v: null });
+    const v = await choose(opts);
+    if (!v) return;
+    if (v === 'hint') { await giveHint(); return; }
+    if (v === 'box') { f.askedBox = 1; await lines(['vern', "Mass 2.4 kilograms. Centre of mass slightly off centre. It does not tick."], ['vern', "It does hum. I chose not to mention the hum."], ['sam', "You just mentioned the hum."]); }
+    if (v === 'name') { f.askedName = 1; await lines(['vern', "A vernier scale reads between the lines of a coarser scale. So do I."], ['vern', "Also the class of 2011 had a caliper left over, and it became my arm."]); }
+    if (v === 'hw') { f.askedHw = 1; await lines(['vern', "List 3, the third problem. You dropped a factor of two and I said nothing."], ['vern', "I am saying something now."], ['sam', "Thank you, " + NAMES.robot + "."]); }
+  }
+}
+
+async function useDoor() {
+  const f = S.f;
+  if (!has('package')) { await say('sam', "Not without the package. The package is the whole job."); return; }
+  if (f.doorOpen) { await leaveClub(); return; }
+  if (has('card')) { await swipeCard(); return; }
+  if (!f.triedDoor) {
+    f.triedDoor = 1;
+    await say('sam', "Locked. After eleven, the card readers run this building.");
+    hero.dir = 1;
+    await lines(['sam', "And my key card is... on the top shelf above the storage cage. Where I put it so I wouldn't lose it."],
+                ['vern', "And you have not lost it. Congratulations."]);
+  } else await say('sam', "Still locked. The reader wants my card, and my card is on that shelf.");
+}
+async function swipeCard() {
+  const f = S.f;
+  if (!has('package')) { await say('sam', "Card works. But I'm not leaving without the package."); return; }
+  hero.pose = 'reach'; await sleep(350); f.doorOpen = 1; hero.pose = 'stand';
+  await lines(['sys', "BEEP."], ['sam', "Green light. See you, " + NAMES.robot + "."], ['vern', "Call if you get stuck. You will get stuck."]);
+  await leaveClub();
+}
+async function leaveClub() {
+  if (S.clock === '11:02' || S.clock === '11:07') setClock('11:09');
+  await goRoom('lobby', 22, 107, 1);
+  if (!S.f.seenLobby) { S.f.seenLobby = 1; await lobbyArrive(); }
+}
+
+club.hots = [
+  { id: 'door', name: 'door to the stairs', rect: [8, 72, 30, 76], at: [34, FLOOR_Y], def: 'use', face: -1,
+    look: "The way out. After eleven p.m. every door in Essex Hall wants a key card.",
+    use: useDoor, take: "I'd rather leave through it than with it.",
+    useWith: { card: swipeCard, package: "The door doesn't want the package. Detroit wants the package." } },
+  { id: 'reader', name: 'card reader', rect: [39, 102, 8, 12], at: [38, FLOOR_Y], def: 'use', face: 1,
+    look: () => say('sam', S.f.doorOpen ? "Green. The friendliest colour in the building." : "A card reader with a little red light. It's seen my card a thousand times and still doesn't trust me."),
+    use: useDoor, useWith: { card: swipeCard } },
+  { id: 'exit', name: 'EXIT sign', rect: [11, 60, 24, 11], far: true, def: 'look',
+    look: "EXIT. It has glowed there my whole degree, promising things." },
+  { id: 'fridge', name: 'fridge', rect: [47, 124, 17, 24], at: [58, FLOOR_Y], def: 'look',
+    look: "It hums in B flat. Inside: mustard, a nine-volt battery and a jar labelled DO NOT EAT (CONTROL GROUP).",
+    use: "I open it. The light has been burnt out since first year. I close it.", take: "It's bolted to the wall. Somebody tried once." },
+  { id: 'kettle', name: 'kettle', rect: [47, 110, 17, 14], at: [58, FLOOR_Y], def: 'look',
+    look: "The kettle. Heart of the club. Fifteen hundred watts and fifteen years of all-nighters.",
+    use: "Tea would be nice. Detroit by midnight would be nicer.", take: "Removing the kettle from the Physics Club is treason." },
+  { id: 'board', name: 'whiteboard', rect: [66, 36, 60, 46], at: [96, FLOOR_Y], def: 'look',
+    look: lookBoard, use: "The markers are all dry. Every marker in this building is dry. It's a conservation law.",
+    take: "It's screwed to the wall, and half of it is somebody's thesis." },
+  { id: 'couch', name: 'couch', rect: [66, 116, 54, 31], at: [92, FLOOR_Y], def: 'look',
+    look: "The couch came with the room. Nobody knows who came with the couch.",
+    use: "If I sit down now I'm not getting up until Thursday.", take: "I helped move it once. Never again." },
+  { id: 'stack', name: 'ball-stack demo', rect: [73, 119, 19, 14], at: [84, FLOOR_Y], def: 'take',
+    look: () => say('sam', S.f.gotBall ? "A basketball, missing its little friend." : "The ball-stack demo: a basketball and a small rubber ball. Drop them together and the little one takes off like a rocket."),
+    take: async () => { if (S.f.gotBall) { await say('sam', "The basketball's flat. And it wouldn't fit in my bag."); return; } hero.pose = 'reach'; await sleep(350); hero.pose = 'stand'; S.f.gotBall = 1; give('ball'); await say('sam', "I'll borrow the little one. It's the bouncy one."); },
+    use: "No time for demos. Well. A little time. No." },
+  { id: 'package', name: 'sealed package', rect: [79, 147, 17, 12], at: [100, FLOOR_Y], def: 'take', when: () => !has('package') && !S.f.packageGone, face: -1,
+    look: "The package. Brown box, red stamps, and it was on the table before the job even came in.",
+    take: async () => { hero.pose = 'reach'; await sleep(350); hero.pose = 'stand'; give('package'); await say('sam', "Got it. Heavier than it looks. It's also humming, and I'm choosing not to know."); },
+    use: "DO NOT OPEN. It says so four times." },
+  { id: 'table', name: 'coffee table', rect: [64, 152, 48, 20], at: [100, FLOOR_Y], def: 'look', face: -1,
+    look: "A mug, a first-year textbook nobody will admit to owning, and a controller with one working button." },
+  { id: 'poster1', name: 'pendulum print', rect: [131, 39, 24, 32], at: [142, FLOOR_Y], def: 'look',
+    look: [[['sam', "An old print of a pendulum, drawn at both ends of its swing, with a dotted line straight across joining the two high points."],
+            ['sam', "Somebody's written underneath: IT NEVER CLIMBS HIGHER THAN IT STARTED."]]],
+    take: "It's been taped up there longer than I've been alive." },
+  { id: 'poster2', name: 'movie night flyer', rect: [158, 46, 18, 24], at: [166, FLOOR_Y], def: 'look',
+    look: "Club movie night. 'This week: the one where they swing around the Moon to get home. Again.'" },
+  { id: 'flyer', name: 'course flyer', rect: [204, 51, 14, 19], at: [208, FLOOR_Y], def: 'look',
+    look: "'PHYS 2500. Watch the episode before Monday, or read the comic. Yes, the comic counts.'" },
+  { id: 'poster3', name: 'strobe photo', rect: [232, 38, 24, 32], at: [236, FLOOR_Y], def: 'look',
+    look: [[['sam', "A strobe photo of two balls let go at the same instant. One is dropped, the other is fired sideways."],
+            ['sam', "Flash by flash they stay level with each other, all the way down. The caption says: SIDEWAYS DOESN'T COUNT."]]] },
+  { id: 'pend', name: 'pendulum', rect: [182, 26, 44, 100], at: [150, FLOOR_Y], def: 'use', face: 1,
+    look: "The club's pendulum: a bowling ball on a steel cable, hung from a frame that's bolted to the bench. Bolted since The Incident.",
+    use: usePendulum, take: "Seven kilograms of bowling ball. It stays on its cable.",
+    talk: "Hello, ball. ...It's been a long term.",
+    useWith: { ladder: placeLadder, wrench: "It's bolted down for a reason. The reason has a capital I.", ball: "A small ball meeting a big ball. That's the other demo." } },
+  { id: 'toolbox', name: 'toolbox', rect: [160, 130, 22, 12], at: [171, FLOOR_Y], def: 'use',
+    look: () => say('sam', has('wrench') ? "The club toolbox, one wrench lighter." : "The club toolbox. One adjustable wrench, eleven screwdrivers with the wrong heads, and a single glove."),
+    use: getWrench, take: getWrench },
+  { id: 'crate', name: 'crate of cables', rect: [188, 129, 18, 13], at: [197, FLOOR_Y], def: 'look',
+    look: "Banana leads, coax, and one cable nobody can identify. We keep it out of respect." },
+  { id: 'tower', name: 'pizza tower', rect: [234, 86, 20, 66], at: [236, FLOOR_Y], def: 'look', when: () => !S.f.ladder && !S.f.boxes, face: 1,
+    look: [[['sam', "Every club pizza box since Orientation, stacked on the stepladder. The top one still has a slice of Hawaiian in it."],
+            ['sam', "Nobody eats the last slice and nobody throws it out. It's been voted an honorary member."]]],
+    take: clearTower, use: clearTower, talk: "It doesn't answer. Yet." },
+  { id: 'boxes', name: 'pizza boxes', rect: [198, 160, 58, 19], far: true, def: 'look', when: () => S.f.boxes === 'mess',
+    look: "The pizza tower, redistributed. The slice landed on " + NAMES.robot + ".", take: "I'll tidy up when I'm back from Detroit. I say that a lot." },
+  { id: 'boxes2', name: 'pizza boxes', rect: [226, 130, 14, 18], at: [228, FLOOR_Y], def: 'look', when: () => S.f.boxes === 'neat',
+    look: "The pizza archive, restacked on the floor.", take: "I've carried those far enough." },
+  { id: 'ladderfree', name: 'stepladder', rect: [235, 110, 18, 42], at: [236, FLOOR_Y], def: 'take', when: () => (!S.f.ladder && !!S.f.boxes) || S.f.ladder === 'free', face: 1,
+    look: "A stepladder. Three steps. It was under the pizza the whole time.",
+    take: takeLadder, use: takeLadder },
+  { id: 'ladderpend', name: 'stepladder', get rect() { return [(S.f.ladX || HOLDS.s1.heroX) - 9, 110, 18, 42]; }, z: 1, at: [130, FLOOR_Y], def: 'use', when: () => S.f.ladder === 'pend', face: -1,
+    look: "The stepladder, parked where the pendulum swings back to.",
+    use: usePendulum, take: async () => { S.f.ladder = 'inv'; give('ladder'); await say('sam', "I'll take it back."); } },
+  { id: 'cage', name: 'storage cage', rect: [262, 90, 58, 58], at: [250, FLOOR_Y], def: 'look', face: 1,
+    look: "The storage cage. Forty years of demos nobody dares throw out. The key to the padlock graduated in 2019 and took a job in Calgary.",
+    use: "Padlocked. I rattle it out of habit.", take: "It's a cage. It does the keeping.",
+    useWith: { ladder: ladderAtShelf, wrench: "I'm not breaking into the cage. " + NAMES.robot + " keeps a log." } },
+  { id: 'sign', name: 'sign on the cage', rect: [296, 95, 21, 17], far: true, def: 'look',
+    look: () => say('sam', S.f.signZero ? "'DAYS SINCE LAST INCIDENT: 0.' That's on me." : "'DAYS SINCE LAST INCIDENT: 12.' A club record.") },
+  { id: 'shelfbox', name: 'box on the shelf', rect: [284, 66, 34, 16], far: true, def: 'look',
+    look: () => say('sam', S.f.smash ? "It used to hold five hundred ping-pong balls." : "'PING-PONG BALLS (500)', for the chain-reaction demo. And the club's only trophy, for third place in something.") },
+  { id: 'card', name: 'key card', rect: [262, 76, 16, 14], at: [250, FLOOR_Y], def: 'look', when: () => !S.f.cardDown, face: 1,
+    look: [[['sam', "My key card, right at the edge of the top shelf, lanyard hanging over."],
+            ['sam', "I put it up there so I wouldn't lose it. And I haven't. I know exactly where it is. That's the problem."]]],
+    take: [[['sam', "I jump. I am not even close. The shelf is a good metre above my fingertips."],
+            ['sam', "And I can't get any nearer: the cage is in the way and " + NAMES.robot + " is parked in front of it."]]],
+    use: "I can't use it from down here. That's rather the issue.",
+    useWith: { ladder: ladderAtShelf, ball: [[['sam', "Throw the ball at it? With my aim I'd be here until graduation."], ['vern', "It would bounce off the shelf, the ceiling, and me. Do not."]]],
+               wrench: "If I throw the wrench up there I'll have two things on the shelf." } },
+  { id: 'cardbot', name: 'key card', rect: [ROBOT_X - 6, 150 + ROBOT_HEAD - 6, 16, 8], at: [248, FLOOR_Y], def: 'take', when: () => !!S.f.cardDown && !has('card') && !S.f.usedCard, face: 1,
+    look: "My key card, on " + NAMES.robot + "'s head. It suits him.",
+    take: async () => { hero.pose = 'reach'; await sleep(350); hero.pose = 'stand'; give('card'); if (S.clock === '11:02') setClock('11:07'); await lines(['sam', "Got it. Thanks for catching."], ['vern', "I did not catch. I was landed upon. Do not polish me."]); } },
+  { id: 'robot', name: NAMES.robot, rect: [ROBOT_X - 18, 104, 32, 48], at: [244, FLOOR_Y], def: 'talk', face: 1,
+    look: [[['sam', NAMES.robot + ". Built from a lab cart, an old oscilloscope and a caliper by club members long gone."],
+            ['sam', "The trace on his screen is his face. It has two settings: flat, and disappointed."]]],
+    talk: talkRobot, use: "He doesn't like being used. He likes being consulted.", take: "He weighs more than I do and has opinions about it.",
+    useWith: { ladder: ladderAtShelf, package: [[['vern', "I have already weighed it. 2.4 kilograms. Do not shake it at me."]]],
+               ball: [[['vern', "That belongs to the ball-stack demo. I am noting the loan."]]], wrench: [[['vern', "Keep that away from my bolts."]]],
+               card: [[['vern', "Yes. That is a card. The door is over there."]]] } }
+];
+async function getWrench() {
+  if (has('wrench') || S.f.gotWrench) { await say('sam', "I've already got the only useful thing in it."); return; }
+  hero.pose = 'reach'; await sleep(350); hero.pose = 'stand'; S.f.gotWrench = 1; give('wrench');
+  await say('sam', "One adjustable wrench. Solid. It would make a serious clang if I dropped it. Why did I think that?");
+}
+/* =====================================================================
+   Room 2: the stairwell mezzanine and the lobby.  Puzzle: the guard.
+
+   Physics used: an object dropped and an object thrown horizontally from
+   the same height at the same instant reach the floor together; the
+   sideways speed changes where it lands, not when. Both objects are
+   simulated with x = v t, y = g t^2 / 2 (g = 9.81 m/s^2, 80 px = 3 m).
+   ===================================================================== */
+const LOB = { mezzY: 107, floorY: 160, walkY: 164, railX: 114, dropX: 126, ballX: 129, handY: 80,
+              pxm: 80 / 3, g: 9.81, deskL: 188, deskR: 232, deskTop: 136, margeX: 210, officeX: 82 };
+const SPEEDS = [2, 3.5, 5, 6.5, 8];                 // throw speeds on offer, in m/s
+const marge = { x: LOB.margeX, y: 162, dir: 1, state: 'sit', mark: null };
+const toy = { open: false, vi: 2, d: -0.3, resolve: null, sim: null };
+
+const lobby = {
+  walk: [[14, 107, 112, 107], [14, 107, 70, 164], [44, 164, 70, 164], [70, 164, 304, 164]],
+  onPhone: true,
+  guardPos() { return [marge.x, marge.state === 'sit' ? 112 : 108]; },
+  reach(h) { return !!S.f.margeGone || h.zone !== 'low'; },
+  reachPoint(p) { return !!S.f.margeGone || p.y < 108; },
+  async blocked(h, v, item) { if ((item === 'wrench' || item === 'ball') && S.f.metMarge) await useRail(); else await meetMarge(); },
+
+  onEnter() {
+    marge.x = LOB.margeX; marge.y = 162; marge.dir = 1; marge.state = S.f.margeGone ? 'gone' : 'sit'; marge.mark = null;
+    toy.open = false; toy.sim = null;
+  },
+
+  draw(g, t) {
+    const f = S.f;
+    g.drawImage(backCache(this, [f.margeGone, S.clock].join(), gg => this.back(gg)), 0, 0, W, H);
+    // snow outside the doors
+    for (let i = 0; i < 16; i++) { const yy = 102 + ((t / (34 + (i % 4) * 9) + i * 13) % 39), xx = 278 + (i * 7.3) % 36 + Math.sin(t / 900 + i) * 1.5; if (xx < 294.5 || xx > 297) R(g, xx, yy, i % 3 ? 0.5 : 1, i % 3 ? 0.5 : 1, i % 3 ? '#8f9bbd' : '#c9d3e6'); }
+    // the guard, behind her desk or on her feet
+    if (marge.state === 'sit') drawPerson(g, marge.x, marge.y, { dir: marge.dir, sit: true, pose: 'stand', t, talk: speech && speech.who === 'marge', style: STYLE_MARGE });
+    this.desk(g, f);
+    if (marge.state === 'walk' || marge.state === 'stand') alpha(g, 0.3, () => R(g, marge.x - 7, LOB.floorY - 0.5, 14, 1.5, '#000000'));
+    if (marge.state === 'walk' || marge.state === 'stand') drawPerson(g, marge.x, LOB.floorY, { dir: marge.dir, pose: marge.state, t, talk: speech && speech.who === 'marge', style: STYLE_MARGE });
+    if (marge.mark && marge.state !== 'gone') text(g, marge.mark, marge.x, marge.state === 'sit' ? 104 : 100, '#f0b93a', { anchor: 'c', outline: '#0b0d14' });
+    // what was dropped and thrown, once it has landed for good
+    if (f.margeGone && !toy.open) { this.wrench(g, LOB.dropX, LOB.floorY - 1, true); disc(g, f.ballX || 268, LOB.floorY - 1, 2, '#e0508f'); }
+    const upstairs = hero.y <= 108;
+    if (!upstairs) this.rail(g);
+    if (upstairs || hero.y >= 163) alpha(g, 0.3, () => R(g, hero.x - 7, hero.y - 0.5, 14, 1.5, '#000000'));
+    drawHero(g);
+    if (upstairs) this.rail(g);
+    if (toy.open) this.drawToy(g);
+  },
+
+  wrench(g, x, y, flat) {
+    if (flat) { R(g, x - 4, y, 8, 2, '#9aa1ad'); R(g, x - 4, y, 8, 0.5, '#eef1f2'); R(g, x + 3, y - 1, 2.5, 4, '#c9cfd6'); R(g, x + 4, y + 0.5, 1.5, 1, '#5a5f6b'); R(g, x - 5, y - 0.5, 2, 3, '#6b7180'); }
+    else { R(g, x - 1, y - 3, 2, 8, '#9aa1ad'); R(g, x - 1, y - 3, 0.5, 8, '#eef1f2'); R(g, x - 2, y - 5.5, 4, 3, '#c9cfd6'); R(g, x - 0.5, y - 5.5, 1, 1.5, '#454a57'); R(g, x - 1.5, y + 4.5, 3, 1.5, '#6b7180'); }
+  },
+  rail(g) {
+    R(g, 26, 83, 99, 2, '#c9cfd6'); R(g, 26, 83, 99, 0.5, '#ffffff'); R(g, 26, 84.5, 99, 0.5, '#6b7180');
+    for (let x = 29; x < 123; x += 3) R(g, x, 85, 0.5, 22, '#9aa1ad');
+    R(g, 26, 103.5, 99, 1, '#9aa1ad'); R(g, 26, 103.5, 99, 0.5, '#c9cfd6');
+    R(g, 123, 83, 2, 24, '#c9cfd6'); R(g, 123, 83, 0.5, 24, '#ffffff'); R(g, 25, 81, 3, 26, '#c9cfd6'); R(g, 25, 81, 0.5, 26, '#ffffff'); R(g, 25, 81, 3, 0.5, '#ffffff');
+  },
+  desk(g, f) {
+    alpha(g, 0.3, () => R(g, 187, 159.5, 46, 1.5, '#000000'));
+    R(g, 188, 136, 44, 3, '#b9814f'); R(g, 188, 136, 44, 0.5, '#deb887'); R(g, 188, 138.5, 44, 0.5, '#5c3f2e');
+    R(g, 190, 139, 40, 21, '#8a5a3c'); R(g, 190, 139, 0.5, 21, '#a26c48'); R(g, 229.5, 139, 0.5, 21, '#5c3f2e');
+    R(g, 193, 142, 34, 15, '#7a4f35'); R(g, 193, 142, 34, 0.5, '#5c3f2e'); R(g, 193, 142, 0.5, 15, '#5c3f2e'); R(g, 193, 156.5, 34, 0.5, '#a26c48'); R(g, 226.5, 142, 0.5, 15, '#a26c48');
+    for (let y = 144.5; y < 156; y += 3) R(g, 196 + ((y | 0) % 2) * 7, y, 14, 0.5, '#6e4630');
+    R(g, 194, 128, 4, 8, '#b33a3a'); R(g, 194, 128, 1, 8, '#e06a4f'); R(g, 194, 131, 4, 0.5, '#7a2430'); R(g, 194, 126, 4, 2, '#c9cfd6'); R(g, 194, 126, 4, 0.5, '#ffffff');   // thermos
+    cone(g, 226, 128, 10, 24, 8, '#f7e08a', 0.4);                                                                                                                    // banker's lamp
+    R(g, 224, 134.5, 6, 1.5, '#f0b93a'); R(g, 224, 134.5, 6, 0.5, '#f7e08a'); R(g, 226.5, 128, 1, 6.5, '#d98a2b');
+    R(g, 221, 125, 10, 3, '#3c8f4f'); R(g, 221, 125, 10, 0.5, '#7fd06b'); R(g, 221.5, 124.5, 9, 0.5, '#1f5a38'); R(g, 221, 127.5, 10, 0.5, '#f7e08a');
+    R(g, 204, 134, 9, 2, '#eef1f2'); R(g, 208, 134, 0.5, 2, '#9aa1ad');                                                                                              // the puzzle book and a pencil
+    for (let i = 0; i < 3; i++) { R(g, 204.5 + i, 134.5, 0.5, 0.5, '#454a57'); R(g, 209.5 + i, 134.5, 0.5, 0.5, '#454a57'); R(g, 205 + i, 135.5, 0.5, 0.5, '#454a57'); }
+    R(g, 214, 135, 3.5, 0.5, '#f0b93a'); R(g, 217.5, 135, 0.5, 0.5, '#23262e');
+  },
+
+  back(g) {
+    const f = S.f;
+    R(g, 0, 0, W, 9, '#12141c'); R(g, 0, 8.5, W, 0.5, '#2a2d36');
+    // lobby wall: tall panels above, wood below
+    R(g, 124, 9, 196, 141, '#4a5266'); speck(g, 124, 9, 196, 95, ['#4f586d', '#454d60'], 900, 51);
+    for (let x = 152; x < W; x += 28) { R(g, x, 9, 0.5, 95, '#3b4253'); R(g, x + 0.5, 9, 0.5, 95, '#566076'); }
+    R(g, 124, 104, 196, 46, '#3c4356'); R(g, 124, 103, 196, 1.5, '#2f3545'); R(g, 124, 104.5, 196, 0.5, '#566076');
+    for (let x = 127; x < W; x += 28) { R(g, x, 108, 22, 34, '#394053'); R(g, x, 108, 22, 0.5, '#2f3545'); R(g, x, 108, 0.5, 34, '#2f3545'); R(g, x, 141.5, 22, 0.5, '#4a5266'); R(g, x + 21.5, 108, 0.5, 34, '#4a5266'); }
+    R(g, 124, 146, 196, 4, '#23262e'); R(g, 124, 146, 196, 0.5, '#454a57');
+    // mezzanine wall and the wall under it
+    R(g, 0, 9, 124, 98, '#565e73'); speck(g, 0, 9, 124, 91, ['#5c657b', '#50586c'], 500, 52);
+    for (let x = 20; x < 124; x += 26) { R(g, x, 9, 0.5, 91, '#474e62'); R(g, x + 0.5, 9, 0.5, 91, '#626b82'); }
+    R(g, 0, 100, 124, 7, '#3f4658'); R(g, 0, 100, 124, 0.5, '#2f3545');
+    R(g, 0, 112, 124, 38, '#2e3444'); speck(g, 0, 112, 124, 34, ['#333a4b', '#292f3d'], 300, 53); R(g, 0, 146, 124, 4, '#1b1e2b');
+    // floor: terrazzo
+    R(g, 0, 150, W, 30, '#5a5f6b'); speck(g, 0, 150, W, 30, ['#6b7180', '#4a4f5a', '#7a8190', '#525762'], 1900, 54);
+    for (let x = 40; x < W; x += 56) R(g, x, 150.5, 0.5, 29.5, '#4a4f5a');
+    R(g, 0, 150, W, 0.5, '#2a2d36'); shade(g, 0, 150, W, 4, '#000000', 0.3, 0); shade(g, 0, 168, W, 12, '#000000', 0, 0.3);
+    // hanging lamps and their light
+    for (const lx of [152, 252]) {
+      cone(g, lx + 0.5, 24, 10, 124, 126, '#f7e08a', 0.2);
+      for (let i = 0; i < 8; i++) alpha(g, 0.022, () => R(g, lx - 30 + i * 3, 151 + i, 61 - i * 6, 28 - i * 2, '#f7e08a'));
+      R(g, lx, 9, 1, 11, '#23262e'); R(g, lx + 0.5, 9, 0.5, 11, '#454a57'); R(g, lx - 4, 20, 9, 3, '#23262e'); R(g, lx - 4, 20, 9, 0.5, '#454a57'); R(g, lx - 3, 23, 7, 1, '#f7e08a'); R(g, lx - 2, 23, 5, 0.5, '#ffffff');
+      glow(g, lx, 24, 6, '#f7e08a', 0.04);
+    }
+    shade(g, 0, 9, W, 8, '#000000', 0.4, 0); shade(g, 0, 112, 124, 12, '#000000', 0.45, 0);
+    // directory board
+    R(g, 132, 46, 64, 36, '#8a5a3c'); R(g, 132, 46, 64, 0.5, '#b9814f'); R(g, 132, 81.5, 64, 0.5, '#5c3f2e'); R(g, 134, 48, 60, 32, '#0b0d14'); text(g, 'ESSEX HALL', 137, 50, '#f0b93a');
+    R(g, 137, 59.5, 54, 0.5, '#454a57');
+    [['PHYSICS', '2F'], ['CHEMISTRY', '3F'], ['LECTURE HALL', '1F'], ['BASEMENT', 'ASK']].forEach(([a, b], j) => {
+      tiny(g, a, 137, 62 + j * 4.5, '#c9cfd6'); tiny(g, b, 191 - textWidth(b) / K, 62 + j * 4.5, j === 3 ? '#e06a4f' : '#8f9bbd');
+    });
+    // clock, showing the time of the story
+    const mm = +S.clock.split(':')[1] || 0, ah = (11 + mm / 60) * Math.PI / 6, am = mm * Math.PI / 30;
+    disc(g, 212, 40, 8, '#23262e'); disc(g, 212, 40, 7, '#eef1f2');
+    for (let i = 0; i < 12; i++) R(g, 212.25 + Math.sin(i * Math.PI / 6) * 6, 40.25 - Math.cos(i * Math.PI / 6) * 6, 0.5, 0.5, '#454a57');
+    line(g, 212.25, 40.25, 212.25 + Math.sin(ah) * 3.5, 40.25 - Math.cos(ah) * 3.5, '#0b0d14', 1); line(g, 212.25, 40.25, 212.25 + Math.sin(am) * 5.5, 40.25 - Math.cos(am) * 5.5, '#0b0d14', 0.5); R(g, 212, 40, 1, 1, '#b33a3a');
+    // display case
+    R(g, 226, 56, 46, 44, '#23262e'); R(g, 226, 56, 46, 0.5, '#454a57'); R(g, 228, 58, 42, 40, '#2f3f73'); shade(g, 228, 58, 42, 40, '#6c8fd6', 0.28, 0); R(g, 228, 77, 42, 1, '#23262e'); R(g, 228, 77, 42, 0.5, '#454a57');
+    line(g, 239, 70, 236, 76.5, '#8a5a3c', 0.5); line(g, 239, 70, 242, 76.5, '#8a5a3c', 0.5); line(g, 232, 72, 246, 66, '#f0b93a', 2); line(g, 232, 72, 246, 66, '#f7e08a', 0.5); R(g, 245.5, 64.5, 2.5, 3.5, '#d98a2b');
+    disc(g, 260, 68, 4, '#3f5fa8'); R(g, 258, 66, 2.5, 2, '#3c8f4f'); R(g, 261, 69, 2, 1.5, '#3c8f4f'); ring(g, 260, 68, 4, '#c9cfd6', 0.5); R(g, 260, 73, 1, 2.5, '#8a5a3c'); R(g, 258, 75.5, 5, 1.5, '#5c3f2e');
+    R(g, 232, 90, 22, 3, '#eef1f2'); for (let x = 233; x < 253; x += 1.5) R(g, x, 90, 0.5, 1, '#454a57'); R(g, 240, 89.5, 5, 4, '#c9cfd6'); R(g, 242, 89.5, 0.5, 4, '#b33a3a');
+    R(g, 260, 84, 5, 5, '#f0b93a'); R(g, 259, 83.5, 7, 1.5, '#f7e08a'); R(g, 262, 89, 1, 3, '#d98a2b'); R(g, 259.5, 92, 6, 2, '#5c3f2e'); R(g, 260.5, 92.5, 4, 0.5, '#f0b93a');
+    alpha(g, 0.12, () => { line(g, 231, 96, 250, 60, '#eef1f2', 2); line(g, 237, 96, 253, 66, '#eef1f2', 1); });
+    // front doors, with the night outside
+    R(g, 274, 98, 44, 52, '#23262e'); R(g, 274, 98, 44, 0.5, '#454a57');
+    for (const dx of [277, 297]) {
+      R(g, dx, 101, 18, 49, '#0b1026'); shade(g, dx, 101, 18, 40, '#1a2350', 0, 0.9); R(g, dx, 141, 18, 9, '#8f9bbd'); R(g, dx, 141, 18, 0.5, '#dfe6f3'); speck(g, dx, 141.5, 18, 8, ['#c9d3e6', '#7a86a8'], 30, dx);
+    }
+    R(g, 306, 118, 0.5, 23, '#1b1e2b'); R(g, 305, 116.5, 2.5, 1.5, '#f7e08a'); glow(g, 306, 117, 5, '#f7e08a', 0.04);
+    for (const dx of [277, 297]) {
+      alpha(g, 0.16, () => { line(g, dx + 2, 140, dx + 11, 104, '#eef1f2', 1.5); line(g, dx + 6, 140, dx + 13, 112, '#eef1f2', 0.5); });
+      R(g, dx + 2, 126, 14, 2, '#9aa1ad'); R(g, dx + 2, 126, 14, 0.5, '#eef1f2'); R(g, dx + 2, 127.5, 14, 0.5, '#454a57');
+    }
+    glow(g, 296, 92, 14, '#e06a4f', 0.012); R(g, 282.5, 86.5, 27, 11, '#23262e'); R(g, 283, 87, 26, 10, '#3b0f16'); text(g, 'EXIT', 286, 88, '#ff8a6a');
+    R(g, 268, 118, 4, 8, '#0b0d14'); R(g, 268, 118, 4, 0.5, '#454a57'); R(g, 269, 120, 2, 1, '#6cff8f');
+    R(g, 276, 152, 40, 5, '#2a2d36'); dots(g, 276, 152, 40, 5, '#3a3f4a', 2);                                    // door mat
+    // wet-floor sign
+    R(g, 149, 147, 7, 13, '#f0b93a'); R(g, 149, 147, 7, 0.5, '#f7e08a'); R(g, 155.5, 147, 0.5, 13, '#c88f1f'); R(g, 148, 159.5, 9, 0.5, '#8a5a1f');
+    R(g, 152, 149.5, 1, 4, '#0b0d14'); R(g, 152, 154.5, 1, 1, '#0b0d14'); R(g, 150.5, 157, 4, 0.5, '#0b0d14');
+    // under the mezzanine: security office, vending machine
+    R(g, 72, 114, 20, 36, '#1b1e2b'); R(g, 74, 116, 16, 34, '#3f4f6b'); R(g, 74, 116, 16, 0.5, '#566a8c'); R(g, 74, 116, 0.5, 34, '#566a8c'); R(g, 89.5, 116, 0.5, 34, '#2f3b52');
+    R(g, 76.5, 119.5, 11, 9, '#1b1e2b'); R(g, 77, 120, 10, 8, f.margeGone ? '#6c8fd6' : '#0b0d14');
+    if (f.margeGone) { shade(g, 77, 120, 10, 8, '#eef1f2', 0.5, 0); disc(g, 81.5, 123, 1.5, '#1f2a4d'); R(g, 80, 125, 4.5, 3, '#1f2a4d'); }
+    R(g, 76, 131, 12, 2, '#f0b93a'); R(g, 77, 131.5, 10, 0.5, '#5c3f2e'); R(g, 87, 135, 2, 2.5, '#c9cfd6'); R(g, 87, 135, 2, 0.5, '#ffffff');
+    R(g, 96, 118, 24, 32, '#1b1e2b'); R(g, 96, 118, 24, 0.5, '#454a57'); R(g, 96, 118, 0.5, 32, '#454a57'); R(g, 98, 120, 15, 24, '#2f3f73'); shade(g, 98, 120, 15, 24, '#c58bd6', 0.32, 0.05);
+    for (let j = 0; j < 4; j++) {
+      R(g, 98, 125 + j * 6, 15, 0.5, '#141b33'); R(g, 98, 125.5 + j * 6, 15, 0.5, '#6c8fd6');
+      for (let i = 0; i < 4; i++) { if ((i + j) % 3 === 1) { R(g, 99 + i * 3.5, 121.5 + j * 6, 2.5, 3.5, '#0b0d14'); R(g, 99.5 + i * 3.5, 122, 1.5, 0.5, '#454a57'); } else R(g, 99.5 + i * 3.5, 124, 1.5, 0.5, '#e06a4f'); }
+    }
+    R(g, 114.5, 121, 4, 7, '#23262e'); R(g, 115, 122, 3, 2, '#0f2a1c'); R(g, 115.5, 122.5, 2, 0.5, '#6cff8f'); for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) R(g, 115 + i * 1.5, 125 + j, 1, 0.5, '#9aa1ad');
+    R(g, 115, 130, 3, 2, '#e06a4f'); R(g, 115.5, 133.5, 2, 0.5, '#0b0d14'); R(g, 99, 145, 12, 3, '#0b0d14'); R(g, 99, 145, 12, 0.5, '#454a57');
+    glow(g, 105, 132, 18, '#c58bd6', 0.006);
+    // mezzanine slab
+    R(g, 0, 107, 124, 5, '#23262e'); R(g, 0, 107, 124, 0.5, '#7a8190'); R(g, 0, 107.5, 124, 0.5, '#454a57'); R(g, 0, 111.5, 124, 0.5, '#0b0d14');
+    // door to the basement stairs
+    R(g, 6, 47, 36, 10, '#1f5a38'); R(g, 6, 47, 36, 0.5, '#3c8f4f'); text(g, 'STAIRS', 8, 48, '#eef1f2');
+    R(g, 10, 58, 24, 49, '#23262e'); R(g, 12, 60, 20, 47, '#3f4f6b'); R(g, 12, 60, 20, 0.5, '#566a8c'); R(g, 12, 60, 1.5, 47, '#566a8c'); R(g, 30.5, 60, 1.5, 47, '#2f3b52');
+    R(g, 15.5, 64.5, 13, 15, '#23262e'); R(g, 16, 65, 12, 14, '#1b2430'); mesh(g, 16, 65, 12, 14, '#3a4c66', 6);
+    R(g, 14, 84, 16, 18, '#394862'); R(g, 14, 84, 16, 0.5, '#2f3b52'); R(g, 14, 84, 0.5, 18, '#2f3b52'); R(g, 14, 101.5, 16, 0.5, '#566a8c');
+    R(g, 27, 86, 3.5, 1.5, '#c9cfd6'); R(g, 27, 86, 3.5, 0.5, '#ffffff');
+    // fire-safety plan
+    R(g, 44, 60, 26, 24, '#6b7180'); R(g, 44, 60, 26, 0.5, '#c9cfd6'); R(g, 45, 61, 24, 22, '#9aa1ad'); R(g, 46, 62, 22, 20, '#eef1f2'); R(g, 46, 62, 22, 4.5, '#b33a3a'); tiny(g, 'FIRE', 57, 62.6, '#eef1f2', 'c');
+    R(g, 48.5, 68, 6.5, 12.5, '#6b7180'); R(g, 49, 68.5, 5.5, 12, '#c9cfd6');
+    for (const wy of [69.5, 73, 76.5]) { R(g, 50.5, wy, 2.5, 2, '#3f5fa8'); for (let x = 55.5; x < 59; x += 1) R(g, x, wy + 2, 0.5, 0.5, '#b33a3a'); R(g, 60, wy + 0.5, 6, 0.5, '#454a57'); R(g, 60, wy + 1.5, 4, 0.5, '#b33a3a'); }
+    alpha(g, 0.2, () => line(g, 47, 81, 58, 63, '#ffffff', 1));
+    // notice board
+    R(g, 78, 58, 36, 28, '#5c3f2e'); R(g, 78, 58, 36, 0.5, '#8a5a3c'); R(g, 80, 60, 32, 24, '#b9814f'); speck(g, 80, 60, 32, 24, ['#a26c48', '#c9955f'], 140, 55);
+    R(g, 82, 62, 12, 17, '#eef1f2'); R(g, 82, 62, 12, 2.5, '#b33a3a'); R(g, 93.5, 62, 0.5, 17, '#9aa1ad');
+    for (let j = 0; j < 3; j++) { R(g, 83.5, 66.5 + j * 4, 1, 1, '#23262e'); R(g, 85.5, 66.5 + j * 4, 7, 0.5, '#6b7180'); R(g, 85.5, 67.5 + j * 4, 5, 0.5, '#6b7180'); }
+    disc(g, 87.5, 61, 0.5, '#f0b93a');
+    R(g, 96, 62, 8, 8, '#f7e08a'); R(g, 97, 63.5, 6, 0.5, '#5c3f2e'); R(g, 97, 65, 4, 0.5, '#5c3f2e'); R(g, 97, 66.5, 5, 0.5, '#5c3f2e'); disc(g, 99.5, 61.5, 0.5, '#b33a3a');
+    R(g, 96, 72, 10, 10, '#f3a6c8'); R(g, 97.5, 74, 3, 4, '#b33a3a'); R(g, 97, 75, 1, 1.5, '#b33a3a'); R(g, 101.5, 74, 3, 4, '#3f5fa8'); R(g, 104.5, 75, 1, 1.5, '#3f5fa8'); R(g, 97.5, 79.5, 7, 0.5, '#7a2430'); disc(g, 100.5, 71.5, 0.5, '#3f5fa8');
+    R(g, 106, 63, 5, 14, '#eef1f2'); for (let j = 0; j < 4; j++) R(g, 106.5, 64.5 + j * 2, 4, 0.5, '#9aa1ad'); for (let j = 0; j < 5; j++) R(g, 106 + j, 73, 0.5, 4, '#6b7180');
+    // stairs down to the lobby, drawn in front of the wall under the mezzanine
+    for (let i = 0; i < 10; i++) {
+      const tx = Math.round(11 + i * 5.6), ty = Math.round(109 + i * 5.7);
+      R(g, tx, ty + 2, 7, 166 - ty, '#2a2f3d'); R(g, tx, ty + 2, 0.5, 166 - ty, '#343a4a');
+      R(g, tx, ty, 8, 2, '#9aa1ad'); R(g, tx, ty, 8, 0.5, '#eef1f2'); R(g, tx, ty + 1.5, 8, 0.5, '#6b7180'); R(g, tx, ty + 2, 8, 1, '#3a4051');
+    }
+    line(g, 12, 91, 68, 148, '#c9cfd6', 1); line(g, 12, 91, 68, 148, '#ffffff', 0.5); line(g, 12, 92, 68, 149, '#6b7180', 0.5);
+    for (let i = 0; i < 10; i += 3) { const tx = Math.round(13 + i * 5.6), py = Math.round(92 + i * 5.7); R(g, tx, py, 1, 18, '#9aa1ad'); R(g, tx, py, 0.5, 18, '#c9cfd6'); }
+  },
+
+  drawToy(g) {
+    const s = toy.sim, hx = Math.round(hero.x);
+    if (!s) {                                       // still holding both, level with each other
+      this.wrench(g, hx + 12, LOB.handY + 3, false); disc(g, hx + 15, LOB.handY, 2, '#e0508f');
+      return;
+    }
+    for (const p of s.ghosts) {                      // strobe marks, one set every 0.1 s
+      if (p.w) { R(g, p.w.x - 0.5, p.w.y - 2, 1.5, 5, '#8f96a6'); R(g, p.w.x - 1.5, p.w.y - 3.5, 3.5, 2, '#8f96a6'); }
+      if (p.b) disc(g, p.b.x, p.b.y, 1, '#c4477f');
+      if (p.w && p.b && Math.abs(p.w.y - p.b.y) < 0.75) alpha(g, 0.5, () => { for (let x = p.w.x + 4; x < p.b.x - 2; x += 2.5) R(g, x, p.w.y, 1.5, 0.5, '#f7e08a'); });
+    }
+    const w = s.wrench, b = s.ball;
+    if (w.held) this.wrench(g, hx + 12, LOB.handY + 3, false); else this.wrench(g, w.x, w.y, w.landed);
+    if (b.held) disc(g, hx + 15, LOB.handY, 2, '#e0508f'); else { disc(g, b.x, b.y, 2, '#e0508f'); R(g, b.x - 1, b.y - 1.5, 1, 1, '#ffb3d0'); }
+    for (const n of s.noises) if (T.now - n.at < 700) text(g, n.s, n.x, n.y - 14 - (T.now - n.at) / 90, '#f0b93a', { anchor: 'c', outline: '#0b0d14' });
+  },
+  hots: []
+};
+rooms.lobby = lobby; lobby.id = 'lobby';
+
+async function lobbyArrive() {
+  await lines(['sam', "The basement stairs come out on the mezzanine. In this building, up is the only way out."],
+              ['sam', "Front doors are on the far side of the lobby. And at the desk in between..."],
+              ['sam', "..." + NAMES.guard + ". Night security. Doing a puzzle."]);
+}
+
+/* ---------- walking into the guard ---------- */
+async function margeWalk(x) {
+  marge.state = 'walk'; marge.dir = x > marge.x ? 1 : -1;
+  const x0 = marge.x;
+  await tween(Math.abs(x - x0) / 50 * 1000, u => { marge.x = lerp(x0, x, u); });
+  marge.state = 'stand';
+}
+async function meetMarge() {
+  const f = S.f, n = f.metMarge || 0;
+  f.metMarge = n + 1;
+  await walkTo(30, 123);
+  marge.mark = '!'; marge.dir = -1;
+  await lines(['sys', "CREAK."]);
+  if (n === 0) {
+    await lines(['marge', "Evening, " + NAMES.hero + ". Building's closed."],
+                ['sam', "Evening, " + NAMES.guard + ". Just heading out."],
+                ['marge', "You are. That box isn't. Nothing bigger than a lunch leaves after eleven without a property pass."],
+                ['sam', "And where do I get a property pass?"],
+                ['marge', "Form ES-7. From the office. The office opens at 8:30."],
+                ['sam', "It has to be in Detroit by midnight."],
+                ['marge', "Then it should have left at ten. Back upstairs, please. I've a puzzle to finish."]);
+  } else if (n === 1) {
+    await lines(['marge', "Still no. Still 8:30."],
+                ['marge', "And don't tell me the answer. I'm on clue six of this PHYS-DOKU and I intend to suffer."]);
+  } else await lines(['marge', ["Form ES-7. 8:30.", "I can hear you thinking about it. No.", "Upstairs, " + NAMES.hero + "."][n % 3]]);
+  marge.mark = null; marge.dir = 1;
+  await walkTo(44, 107);
+  hero.dir = 1;
+  if (n === 0) await lines(['sam', "She's not going to budge. And I can't sneak: she turns towards every little noise."],
+                           ['sam', "So maybe a noise is what I need. Somewhere I'm not."]);
+}
+
+/* ---------- the wrench-and-ball toy ---------- */
+function toyLabels() {
+  const maxw = Math.max(44, Math.floor(($('toy-v').clientWidth - 10) / 2));
+  const v = SPEEDS[toy.vi], d = Math.round(toy.d * 10) / 10;
+  $('toy-v').textContent = ''; $('toy-v').appendChild(pixLabel('THROW THE BALL SIDEWAYS AT ' + v + ' m/s', '#f7e08a', maxw));
+  const s = d === 0 ? 'LET GO OF BOTH AT THE SAME INSTANT' : d < 0 ? 'BALL GOES ' + Math.abs(d).toFixed(1) + ' s BEFORE THE WRENCH' : 'BALL GOES ' + d.toFixed(1) + ' s AFTER THE WRENCH';
+  $('toy-d').textContent = ''; $('toy-d').appendChild(pixLabel(s, '#f7e08a', maxw));
+  $('toy-v').setAttribute('aria-label', 'Throw speed ' + v + ' metres per second'); $('toy-d').setAttribute('aria-label', s.toLowerCase());
+}
+function buildToyPanel() {
+  setBtn($('toy-v-dn'), '\u25c4', 'Throw the ball more gently'); setBtn($('toy-v-up'), '\u25ba', 'Throw the ball harder');
+  setBtn($('toy-d-dn'), '\u25c4', 'Let go of the ball earlier'); setBtn($('toy-d-up'), '\u25ba', 'Let go of the ball later');
+  setBtn($('toy-go'), 'LET GO', 'Let go'); setBtn($('toy-no'), 'NOT YET', 'Not yet, step back from the railing');
+  const step = (fn) => () => { if (!toy.resolve) return; fn(); toyLabels(); };
+  $('toy-v-dn').addEventListener('click', step(() => { toy.vi = Math.max(0, toy.vi - 1); }));
+  $('toy-v-up').addEventListener('click', step(() => { toy.vi = Math.min(SPEEDS.length - 1, toy.vi + 1); }));
+  $('toy-d-dn').addEventListener('click', step(() => { toy.d = Math.max(-0.5, Math.round((toy.d - 0.1) * 10) / 10); }));
+  $('toy-d-up').addEventListener('click', step(() => { toy.d = Math.min(0.5, Math.round((toy.d + 0.1) * 10) / 10); }));
+  const done = v => () => { if (speech) { endSpeech(); return; } if (toy.resolve) { const r = toy.resolve; toy.resolve = null; r(v); } };
+  $('toy-go').addEventListener('click', done('go')); $('toy-no').addEventListener('click', done('no'));
+}
+/* Where and when the ball comes down for a throw at v m/s: the desk is in the way for middling throws. */
+function ballFlight(v) {
+  const { pxm, g, handY, floorY, ballX, deskL, deskR, deskTop } = LOB;
+  for (let t = 0; t < 2; t += 0.0005) {
+    const x = ballX + v * t * pxm, y = handY + 0.5 * g * t * t * pxm;
+    if (x >= deskL && x <= deskR && y >= deskTop) return { t, x, y: deskTop - 2, where: 'desk' };
+    if (y >= floorY) return { t, x, y: floorY - 1, where: 'floor' };
+  }
+}
+const FALL_T = Math.sqrt(2 * (LOB.floorY - LOB.handY) / LOB.pxm / LOB.g);       // wrench: straight down, 3.0 m, 0.78 s
+
+async function useRail() {
+  const f = S.f;
+  if (f.margeGone) { await say('sam', "No need. The lobby's empty."); return; }
+  if (!f.metMarge) { await say('sam', "A three-metre drop to the lobby floor. I'd sooner take the stairs."); return; }
+  if (!has('wrench') && !has('ball')) { await say('sam', "Anything I let go of here hits the lobby floor three metres down, with a noise. But my hands are empty. The club room is full of things."); return; }
+  if (!has('ball')) { await say('sam', "If I drop the wrench it lands right under me. She walks over, looks up, and there I am. I'd need a second thing, to land somewhere else."); return; }
+  if (!has('wrench')) { await say('sam', "If I throw the ball she'll see a ball, and a ball has a thrower. I'd need something else to drop as well, something loud."); return; }
+  await walkTo(LOB.railX, LOB.mezzY); hero.dir = 1; hero.pose = 'ready';
+  toy.open = true; toy.sim = null;
+  if (!f.toyIntro) {
+    f.toyIntro = 1;
+    await lines(['sam', "Wrench in one hand, ball in the other, both out over the rail at the same height."],
+                ['sam', "I drop the wrench and throw the ball flat across the lobby. The ball has farther to go, so I'll give it a head start. Obviously."]);
+  }
+  for (;;) {
+    showPanel('toy'); toyLabels();
+    showSentence('Wrench and ball');
+    const a = await new Promise(r => { toy.resolve = r; });
+    showPanel('main');
+    if (a === 'no') break;
+    const won = await toyRun();
+    if (won) break;
+    hero.pose = 'ready'; toy.sim = null;
+  }
+  toy.open = false; toy.sim = null; hero.pose = 'stand';
+}
+
+async function toyRun() {
+  const f = S.f, v = SPEEDS[toy.vi], d = toy.d;
+  f.toyTries = (f.toyTries || 0) + 1;
+  const tw0 = d < 0 ? -d : 0, tb0 = d > 0 ? d : 0;           // release times of wrench and ball
+  const fl = ballFlight(v), tw = tw0 + FALL_T, tb = tb0 + fl.t;
+  const sim = toy.sim = { t: 0, ghosts: [], noises: [], wrench: { held: true, x: LOB.dropX, y: LOB.handY, landed: false }, ball: { held: true, x: LOB.ballX, y: LOB.handY, landed: false } };
+  const SLOW = 0.42;                                         // shown in slow motion
+  let nextGhost = 0.1, last = T.now, heard = 0;
+  const noise = (s, x, y) => {
+    sim.noises.push({ s, x, y, at: T.now }); heard++;
+    marge.dir = x > marge.x ? 1 : -1; marge.mark = heard > 1 ? '!' : '?';
+  };
+  await until(() => {
+    const now = T.now; sim.t += (now - last) / 1000 * SLOW; last = now;
+    const w = sim.wrench, b = sim.ball, t = sim.t;
+    if (t >= tw0 && !w.landed) { w.held = false; const u = t - tw0; w.y = LOB.handY + 0.5 * LOB.g * u * u * LOB.pxm; if (t >= tw) { w.y = LOB.floorY - 1; w.landed = true; noise('CLANG', w.x, w.y); } }
+    if (t >= tb0 && !b.landed) { b.held = false; const u = Math.min(t - tb0, fl.t); b.x = LOB.ballX + v * u * LOB.pxm; b.y = LOB.handY + 0.5 * LOB.g * u * u * LOB.pxm; if (t >= tb) { b.x = fl.x; b.y = fl.y; b.landed = true; noise(fl.where === 'desk' ? 'PLOP' : 'THUD', b.x, b.y); } }
+    if (t >= nextGhost) { nextGhost += 0.1; sim.ghosts.push({ w: !w.held && !w.landed ? { x: w.x, y: w.y } : null, b: !b.held && !b.landed ? { x: b.x, y: b.y } : null }); }
+    return w.landed && b.landed;
+  });
+  hero.pose = 'stand';
+  const together = Math.abs(tw - tb) < 0.03;
+  // after a clean landing on the floor the ball keeps bouncing away
+  if (fl.where === 'floor') {
+    const b = sim.ball; let vy = -150, vx = v * LOB.pxm * 0.55, t0 = T.now;
+    await until(() => {
+      const dt = Math.min(0.05, (T.now - t0) / 1000); t0 = T.now;
+      vy += 520 * dt; b.x += vx * dt; b.y += vy * dt;
+      if (b.y >= LOB.floorY - 1) { b.y = LOB.floorY - 1; vy = -vy * 0.62; vx *= 0.8; }
+      if (b.x > 312) { b.x = 312; vx = -vx * 0.3; }
+      return Math.abs(vy) < 26 && b.y >= LOB.floorY - 2;
+    });
+  } else await sleep(500);
+  const gap = Math.abs(tw - tb).toFixed(1);
+
+  if (fl.where === 'desk') {
+    marge.dir = -1; marge.mark = '!';
+    await lines(['marge', v > 4 ? "That was a full thermos." : "That's my puzzle you've landed on."],
+                ['sam', "Sorry, " + NAMES.guard + "."],
+                ['marge', "Lost property goes back once. Catch."],
+                ['sam', "Over her, then. Not at her. And it came down on the desk before the wrench reached the floor: the desk is higher than the floor."]);
+  } else if (!together) {
+    marge.dir = -1; marge.mark = '!';
+    await lines(['marge', "One noise, I go and look. Two noises is a decoy, and a decoy means somebody on the stairs."],
+                ['marge', "Evening again, " + NAMES.hero + ". Yours, I think."]);
+    if (tb < tw) await say('sam', d < 0 ? "The ball landed first, " + gap + " seconds ahead. Exactly the head start I gave it." : "The ball landed first, by " + gap + " seconds.");
+    else await say('sam', "The wrench landed first, by " + gap + " seconds. Exactly as long as I held on to the ball.");
+    if (!f.toyHmm) { f.toyHmm = 1; await say('sam', "So the throw didn't make the ball's fall any longer. Huh."); }
+  } else if (Math.abs(fl.x - LOB.dropX) < 60) {
+    marge.mark = '?'; marge.dir = -1;
+    await say('marge', "One noise. I go and look.");
+    await margeWalk(150); marge.mark = '!';
+    await lines(['marge', "A wrench and a ball, side by side. And a student, directly above."],
+                ['sam', "They did land at the same instant, though. One bang. Just all in one place."]);
+    marge.mark = null; await margeWalk(LOB.margeX); 
+  } else {
+    marge.mark = '?';
+    for (const dir of [-1, 1, -1, 1]) { marge.dir = dir; await sleep(380); }
+    await lines(['marge', "One bang. From over there. No. Over there."],
+                ['marge', "Can't place it. Rule three: check the monitors."]);
+    marge.mark = null; marge.state = 'stand'; marge.x = LOB.deskL - 6; await sleep(200);
+    await margeWalk(LOB.officeX); marge.state = 'gone';
+    f.margeGone = 1; f.ballX = Math.round(sim.ball.x); take('wrench'); take('ball'); note('fall');
+    if (S.clock < '11:14') setClock('11:14');
+    await lines(['sam', "They hit the floor at the same instant. A hard throw and a plain drop, and the fall took exactly as long for both."],
+                ['sam', "The way to the doors is clear."]);
+    toy.open = false; toy.sim = null;
+    return true;
+  }
+  marge.mark = null; marge.dir = 1; marge.state = 'sit'; marge.x = LOB.margeX;
+  return false;
+}
+
+/* ---------- close-ups: the fire-safety plan and the night procedure ---------- */
+function drawPlan(g) {
+  alpha(g, 0.8, () => R(g, 0, 0, W, H, '#0b0d14'));
+  R(g, 38, 6, 244, 150, '#9aa1ad'); R(g, 41, 9, 238, 144, '#eef1f2'); R(g, 41, 9, 238, 14, '#b33a3a');
+  text(g, 'ESSEX HALL  \u00b7  EAST STAIR  \u00b7  FIRE PLAN', 160, 12, '#eef1f2', { anchor: 'c' });
+  text(g, 'Window sills: height above the ground', 50, 28, '#23262e');
+  text(g, '(for ladder crews)', 50, 38, '#6b7180');
+  // elevation of the east wall
+  R(g, 56, 52, 62, 92, '#c9cfd6'); R(g, 56, 52, 62, 2, '#6b7180'); R(g, 56, 52, 1, 92, '#6b7180'); R(g, 117, 52, 1, 92, '#6b7180'); R(g, 48, 144, 80, 1, '#23262e');
+  const rows = [['3E', 62, '10.0 m'], ['2E', 92, '5.6 m'], ['1E', 122, '1.2 m']];
+  for (const [name, y, hgt] of rows) {
+    R(g, 76, y, 22, 16, '#3f5fa8'); R(g, 76, y, 22, 1, '#141b33'); R(g, 86, y, 1, 16, '#141b33'); R(g, 74, y + 16, 26, 2, '#6b7180');
+    for (let x = 102; x < 146; x += 3) R(g, x, y + 17, 2, 1, '#b33a3a');
+    text(g, 'Window ' + name, 150, y + 4, '#23262e'); text(g, 'sill at ' + hgt, 150, y + 14, '#b33a3a');
+  }
+  for (let x = 120; x < 146; x += 3) R(g, x, 52, 2, 1, '#b33a3a');
+  text(g, 'Roof edge at 14.2 m', 150, 48, '#6b7180');
+  R(g, 60, 128, 10, 16, '#8a5a3c'); R(g, 67, 136, 1, 2, '#f0b93a');
+  R(g, 228, 96, 40, 40, '#f7e08a'); R(g, 228, 96, 40, 1, '#d98a2b'); text(g, 'YOU ARE', 232, 102, '#23262e'); text(g, 'HERE', 232, 112, '#23262e'); R(g, 258, 113, 4, 4, '#b33a3a'); text(g, '(indoors)', 231, 123, '#6b7180');
+}
+async function lookPlan() {
+  const f = S.f;
+  const p = closeup(drawPlan, { title: 'Fire-safety plan' });
+  if (!f.sawPlan) {
+    f.sawPlan = 1;
+    await lines(['sam', "The fire-safety plan for the east stair. For the ladder crews it gives the height of every window sill above the ground."],
+                ['sam', "Window 1E at 1.2 metres, 2E at 5.6, 3E at 10.0. Riveting."],
+                ['sam', "I'll take a photo. Company policy: photograph everything, understand nothing."]);
+    give('photo');
+  } else await say('sam', "Sill heights above the ground: window 1E 1.2 metres, 2E 5.6 metres, 3E 10.0 metres. Roof edge 14.2.");
+  await p;
+}
+ITEMS.photo.look = lookPlan;
+
+function drawMemo(g) {
+  alpha(g, 0.8, () => R(g, 0, 0, W, H, '#0b0d14'));
+  R(g, 62, 10, 196, 142, '#eef1f2'); R(g, 62, 10, 196, 16, '#b33a3a'); R(g, 156, 6, 8, 8, '#f0b93a');
+  text(g, 'CAMPUS NIGHT PATROL', 160, 14, '#eef1f2', { anchor: 'c' });
+  text(g, 'NOISE PROCEDURE (rev. 4)', 160, 32, '#23262e', { anchor: 'c' });
+  text(g, '1.  One noise: go and look.', 74, 52, '#23262e', { maxw: 172 });
+  text(g, '2.  A second noise: it is a decoy. Check the stairs.', 74, 70, '#23262e', { maxw: 172 });
+  text(g, '3.  A noise you cannot place: check the monitors in the office.', 74, 98, '#23262e', { maxw: 172 });
+  text(g, 'Do not chase rubber balls. You are not a spaniel.', 74, 124, '#6b7180', { maxw: 172 });
+}
+async function lookMemo() {
+  const f = S.f;
+  const p = closeup(drawMemo, { title: 'Notice board' });
+  await lines(['sam', "Lost mittens, a tutor for hire, and the night patrol's noise procedure. One: one noise, go and look."],
+              ['sam', "Two: a second noise is a decoy, check the stairs. Three: a noise you cannot place, check the monitors in the office."]);
+  if (!f.readMemo) {
+    f.readMemo = 1;
+    await lines(['sam', "Rule three is my way out. A single noise that she can't pin on one place."],
+                ['sam', "One noise... in two places at once."]);
+  }
+  await p;
+}
+
+async function useExit() {
+  if (!has('card')) { await say('sam', "The reader by the door wants my key card."); return; }
+  hero.pose = 'reach'; await sleep(300); hero.pose = 'stand';
+  if (!S.f.beenOut) { S.f.beenOut = 1; await lines(['sys', "BEEP."]); if (S.clock < '11:15') setClock('11:15'); }
+  await goRoom('out', 40, 162, 1);
+  if (S.f.beenOut === 1) { S.f.beenOut = 2; await outArrive(); }
+}
+
+lobby.hots = [
+  { id: 'stairdoor', name: 'door to the basement stairs', rect: [10, 58, 24, 49], at: [22, 107], def: 'use',
+    look: "Down to the basement and the Physics Club.", use: () => goRoom('club', 36, FLOOR_Y, 1) },
+  { id: 'plan', name: 'fire-safety plan', rect: [44, 60, 26, 24], at: [57, 107], def: 'look',
+    look: lookPlan, take: "It's screwed to the wall. I'll settle for a photo.", use: lookPlan },
+  { id: 'notices', name: 'notice board', rect: [78, 58, 36, 28], at: [96, 107], def: 'look',
+    look: lookMemo, use: lookMemo, take: "I'm not short of paper." },
+  { id: 'rail', name: 'end of the railing', rect: [112, 76, 22, 34], at: [LOB.railX, 107], def: 'use', face: 1,
+    look: "The end of the mezzanine. The lobby floor is three metres below my hands, and whatever I let go of here ends up there.",
+    use: useRail, useWith: { wrench: useRail, ball: useRail, package: "DO NOT TILT. Dropping it three metres counts as tilting.", card: "I just got that back.", ladder: "Climbing down a ladder in front of her isn't sneaking. It's a performance." } },
+  { id: 'steps', name: 'stairs to the lobby', rect: [8, 112, 60, 52], at: [44, 107], def: 'use', zone: 'low',
+    look: "Ten steps down to the lobby. The fourth one creaks. They all creak.",
+    use: () => walkTo(80, LOB.walkY) },
+  { id: 'marge', name: NAMES.guard, rect: [198, 112, 24, 26], at: [176, LOB.walkY], def: 'talk', zone: 'low', far: true, when: () => !S.f.margeGone,
+    look: [[['sam', NAMES.guard + ", night security. She has worked this building longer than I've been alive."],
+            ['sam', "She knows every creak in it, and she turns towards every one of them."]]],
+    talk: () => meetMarge(), useWith: { wrench: useRail, ball: useRail, '*': "I'm not handing her anything. She'd log it." } },
+  { id: 'desk', name: 'desk', rect: [188, 124, 44, 36], at: [176, LOB.walkY], def: 'look', zone: 'low',
+    look: () => S.f.margeGone ? lines(['sam', "Her puzzle book, open at clue six. It's called PHYS-DOKU. There's a lot of crossing out."]) : say('sam', "The night desk: a lamp, a thermos, and a puzzle book that has her full attention. Nearly her full attention."),
+    take: "Not mine, and she'd know by the smell of the pencil." },
+  { id: 'office', name: 'security office', rect: [72, 114, 20, 36], at: [84, LOB.walkY], def: 'look', zone: 'low',
+    look: () => say('sam', S.f.margeGone ? "Through the little window I can see " + NAMES.guard + " waiting for the monitors to warm up. They're older than I am." : "The security office. Dark, for now."),
+    use: "I'm trying to get out of this building, not further in." },
+  { id: 'vending', name: 'vending machine', rect: [96, 118, 24, 32], at: [108, LOB.walkY], def: 'look', zone: 'low',
+    look: "Sold out of everything except black licorice. It has been sold out of everything except black licorice since 2022.",
+    use: "I have a loonie and no desire for licorice." },
+  { id: 'wetsign', name: 'wet floor sign', rect: [147, 146, 11, 15], at: [140, LOB.walkY], def: 'look', zone: 'low',
+    look: "CAUTION: WET FLOOR. It has been dry since March." },
+  { id: 'board2', name: 'directory', rect: [132, 46, 64, 36], far: true, def: 'look',
+    look: "The Essex Hall directory. Physics, chemistry, and one line that only says 'Basement: ask'." },
+  { id: 'clock', name: 'lobby clock', rect: [203, 31, 19, 19], far: true, def: 'look',
+    look: () => say('sam', "The lobby clock says " + S.clock + ". Midnight is not getting further away.") },
+  { id: 'case', name: 'display case', rect: [226, 56, 46, 44], far: true, def: 'look',
+    look: "The department's display case: a brass telescope, a slide rule the size of a canoe paddle, and a trophy for something in 1987." },
+  { id: 'wrenchfloor', name: 'wrench', rect: [119, 154, 14, 8], at: [126, LOB.walkY], def: 'look', zone: 'low', when: () => !!S.f.margeGone,
+    look: "The club's wrench, where it landed.", take: "I'll leave it. It'll be in Lost Property by morning, and " + NAMES.robot + " will invoice me." },
+  { id: 'exitdoor', name: 'front doors', rect: [274, 98, 44, 52], at: [292, LOB.walkY], def: 'use', zone: 'low',
+    look: "The front doors. Snow outside, and beyond the snow, Detroit.",
+    use: useExit, useWith: { card: useExit } }
+];
+/* =====================================================================
+   Room 3: outside Essex Hall, the bike rack.  Puzzle: the combination.
+
+   Physics used: a coin falling from rest through h = 10.0 m takes
+   t = sqrt(2h/g) = 1.43 s (1.4286 s with g = 9.8, 1.4278 s with 9.81),
+   so the code in hundredths of a second is 143 either way.
+   ===================================================================== */
+const CODE = '143';
+const out = {
+  walk: [[24, 164, 300, 164]],
+  onPhone: true,
+  bikeDX: 0, riding: false,
+  onEnter() { this.bikeDX = 0; this.riding = false; },
+
+  /* night sky, river, far shore and the bridge: also used by the title and the end card.
+     The parts that do not move are drawn once and kept. */
+  skyKept: {},
+  cableY(x, tl, tr, x0) {
+    const mid = (tl + tr) / 2, hw = (tr - tl) / 2;
+    if (x >= tl && x <= tr) return 101 - 26 * Math.pow((x - mid) / hw, 2);
+    return x < tl ? 75 + (tl - x) * 30 / (tl - Math.min(x0, tl - 54)) : 75 + (x - tr) * 30 / 44;
+  },
+  skyStill(full) {
+    const key = full ? 'full' : 'part';
+    if (this.skyKept[key]) return this.skyKept[key];
+    const c = document.createElement('canvas'); c.width = W * K; c.height = 150 * K;
+    const g = ctxFor(c);
+    R(g, 0, 0, W, 150, '#080a16'); shade(g, 0, 16, W, 112, '#1a2350', 0, 1); R(g, 0, 128, W, 22, '#1a2350');
+    const r = rnd(11);
+    for (let i = 0; i < 170; i++) {
+      const x = r() * W, y = r() * 96, b = r();
+      R(g, x, y, U, U, b < 0.55 ? '#5d6890' : b < 0.9 ? '#a9b4d6' : '#ffffff');
+      if (b > 0.965) { R(g, x - 0.5, y, 1.5, 0.5, '#ffffff'); R(g, x, y - 0.5, 0.5, 1.5, '#ffffff'); }
+    }
+    const x0 = full ? 0 : 146, tl = full ? 96 : 200, tr = full ? 236 : 280;
+    shade(g, x0, 86, W - x0, 32, '#d98a2b', 0, 0.24);                         // the glow of the city
+    // far shore: low buildings, a cluster of towers, lit windows
+    const r2 = rnd(5);
+    for (let x = x0; x < W; x += 5) {
+      let h = 4 + Math.floor(r2() * 11);
+      if (full ? (x > 150 && x < 190) : (x > 236 && x < 276)) h = 20 + Math.floor(r2() * 16);
+      R(g, x, 118 - h, 5, h, '#0b0d1c'); R(g, x, 118 - h, 0.5, h, '#141833');
+      for (let wy = 118 - h + 1.5; wy < 117; wy += 1.5) for (let wx = 1; wx < 4.5; wx += 1) if (r2() < 0.3) R(g, x + wx, wy, 0.5, 0.5, r2() < 0.75 ? '#f0b93a' : '#a9c6f2');
+    }
+    // river
+    R(g, x0, 118, W - x0, 9, '#0b1026'); shade(g, x0, 118, W - x0, 9, '#1a2350', 0.6, 0);
+    for (let i = 0; i < 70; i++) R(g, x0 + r2() * (W - x0), 118.5 + r2() * 8, 0.5 + r2() * 2.5, 0.5, r2() < 0.3 ? '#6c5a2c' : '#27305c');
+    // the bridge: deck, two lattice towers, cables and hangers
+    const col = '#1c2244', hi = '#2f376b';
+    for (let x = Math.ceil(x0 / 4) * 4; x < W; x += 4) { const y = this.cableY(x, tl, tr, x0); if (y < 104.5) alpha(g, 0.7, () => R(g, x, y, 0.5, 105.5 - y, col)); }
+    for (let x = x0; x < W; x += 0.5) { const y = this.cableY(x, tl, tr, x0); if (y < 105.5) R(g, x, y, 0.5, 0.5, hi); }
+    R(g, x0, 105.5, W - x0, 0.5, hi); R(g, x0, 106, W - x0, 1.5, col);
+    for (const tx of [tl, tr]) {
+      R(g, tx - 0.5, 74, 1, 44, col); R(g, tx + 2, 74, 1, 44, col); R(g, tx - 1, 73.5, 4.5, 1, hi);
+      for (let y = 76; y < 104; y += 4) { line(g, tx, y, tx + 2, y + 4, col, 0.5); line(g, tx + 2, y, tx, y + 4, col, 0.5); }
+      R(g, tx - 1.5, 108, 5.5, 10, col);
+    }
+    this.skyKept[key] = { c, x0, tl, tr };
+    return this.skyKept[key];
+  },
+  sky(g, t, full) {
+    const s = this.skyStill(full);
+    g.drawImage(s.c, 0, 0, W, 150);
+    // lights strung along the cables, and on the deck
+    for (let x = Math.ceil(s.x0 / 3) * 3; x < W; x += 3) {
+      const y = this.cableY(x, s.tl, s.tr, s.x0);
+      if (y >= 105) continue;
+      const warm = (Math.floor(x / 3) + Math.floor(t / 900)) % 5;
+      alpha(g, 0.3, () => R(g, x - 0.5, y - 1, 1.5, 1.5, '#f7e08a')); R(g, x, y - 0.5, 0.5, 0.5, warm ? '#fff3b8' : '#f0b93a');
+    }
+    for (let x = s.x0 + 4; x < W; x += 9) R(g, x, 105, 0.5, 0.5, '#e06a4f');
+    for (let i = 0; i < 9; i++) { const x = s.x0 + ((i * 47 + Math.floor(t / 600) * 13) % (W - s.x0)); R(g, x, 119 + (i % 7), 1.5, 0.5, '#8f7a3a'); }   // glints on the water
+  },
+  flakes: null,
+  snow(g, t, n) {
+    if (!this.flakes) { const r = rnd(23); this.flakes = []; for (let i = 0; i < 140; i++) this.flakes.push({ x: r() * W, y: r() * 172, sp: 10 + r() * 22, sway: 2 + r() * 7, ph: r() * 6.28, near: r() < 0.35 }); }
+    for (let i = 0; i < n; i++) {
+      const f = this.flakes[i];
+      const x = ((f.x + Math.sin(t / 1300 + f.ph) * f.sway + t * 0.003 * (f.near ? 2 : 1)) % W + W) % W, y = (f.y + t * (f.near ? f.sp + 16 : f.sp) / 1000) % 172;
+      R(g, x, y, f.near ? 1 : 0.5, f.near ? 1 : 0.5, f.near ? '#eef1f2' : '#aeb9d6');
+    }
+  },
+
+  draw(g, t) {
+    this.sky(g, t, false);
+    g.drawImage(backCache(this, 'x', gg => this.back(gg)), 0, 0, W, H);
+    this.snow(g, t, 90);
+    this.bike(g, this.bikeDX, t, this.riding);
+    if (!this.riding) { alpha(g, 0.25, () => R(g, hero.x - 7, hero.y - 0.5, 14, 1.5, '#1f2a4d')); drawHero(g); }
+  },
+
+  bike(g, dx, t, riding) {
+    const spin = riding ? t / 90 : 0.6;
+    const wheel = (cx, cy) => {
+      ring(g, cx, cy, 7, '#0b0d14', 1.5); ring(g, cx, cy, 5.5, '#6b7180', 0.5);
+      for (let i = 0; i < 4; i++) { const a = spin + i * Math.PI / 4, ux = Math.cos(a) * 5, uy = Math.sin(a) * 5; line(g, cx + 0.25 - ux, cy + 0.25 - uy, cx + 0.25 + ux, cy + 0.25 + uy, '#9aa1ad', 0.5); }
+      R(g, cx, cy, 1, 1, '#c9cfd6');
+    };
+    const x = 172 + dx, y = 153;
+    alpha(g, 0.22, () => R(g, x - 8, y + 6.5, 54, 1.5, '#1f2a4d'));
+    wheel(x, y); wheel(x + 36, y);
+    line(g, x, y, x + 18, y, '#7a2430', 1.5);
+    line(g, x, y, x + 12, y - 13, '#b33a3a', 1.5); line(g, x + 12, y - 13, x + 28, y - 13, '#b33a3a', 1.5); line(g, x + 12, y - 13, x + 18, y, '#b33a3a', 1.5); line(g, x + 28, y - 14, x + 36, y, '#b33a3a', 1.5);
+    line(g, x + 12.5, y - 13, x + 28, y - 13, '#e06a4f', 0.5);
+    R(g, x + 17, y - 1, 2.5, 2.5, '#454a57'); line(g, x + 18, y, x + 21, y + 3, '#6b7180', 1); R(g, x + 20, y + 3, 3, 1, '#1b1e2b');                 // crank and pedal
+    R(g, x + 11, y - 15, 2, 2, '#6b7180'); R(g, x + 8, y - 17, 8, 2, '#0b0d14'); R(g, x + 8, y - 17, 8, 0.5, '#454a57');                               // saddle
+    R(g, x + 27, y - 21, 2, 8, '#9aa1ad'); R(g, x + 27, y - 21, 0.5, 8, '#c9cfd6'); R(g, x + 24, y - 22, 7, 2, '#0b0d14'); R(g, x + 24, y - 22, 2, 2, '#b33a3a');   // handlebar
+    R(g, x + 30, y - 19, 19, 11, '#8a5a3c'); R(g, x + 30, y - 19, 19, 1.5, '#b9814f'); R(g, x + 30, y - 19, 19, 0.5, '#deb887'); R(g, x + 30, y - 9, 19, 1, '#5c3f2e');   // cargo box
+    for (const sx of [36, 42.5]) R(g, x + sx, y - 17.5, 0.5, 8.5, '#6e4630');
+    ring(g, x + 39, y - 13, 2.5, '#f0b93a', 0.5); line(g, x + 37, y - 15, x + 41.5, y - 10.5, '#f0b93a', 0.5); line(g, x + 41.5, y - 15, x + 37, y - 10.5, '#f0b93a', 0.5); R(g, x + 39, y - 13, 1, 1, '#f7e08a');   // the club's atom
+    if (riding || S.f.packageGone) { R(g, x + 33, y - 23, 12, 5, '#b9814f'); R(g, x + 33, y - 23, 12, 1, '#deb887'); R(g, x + 38, y - 23, 2, 5, '#deb887'); R(g, x + 34, y - 21, 2.5, 1.5, '#b33a3a'); }
+    if (!riding && !S.f.unlocked) {
+      ring(g, x + 3, y - 1, 5, '#c9cfd6', 0.5);                                                                                                       // cable through the wheel
+      R(g, x + 0.5, y - 9.5, 9, 7, '#8a5a1f'); R(g, x + 1, y - 9, 8, 6, '#f0b93a'); R(g, x + 1, y - 9, 8, 0.5, '#f7e08a');
+      for (let i = 0; i < 3; i++) { R(g, x + 2 + i * 2.5, y - 7.5, 1.5, 3.5, '#0b0d14'); R(g, x + 2.5 + i * 2.5, y - 7, 0.5, 2.5, '#eef1f2'); }
+      R(g, x + 31, y - 28, 7, 8, '#eef1f2'); R(g, x + 31, y - 28, 7, 0.5, '#ffffff'); R(g, x + 37.5, y - 28, 0.5, 8, '#9aa1ad');
+      for (let i = 0; i < 4; i++) R(g, x + 32, y - 26.5 + i * 1.5, i === 3 ? 3 : 5, 0.5, '#6b7180');
+      R(g, x + 33, y - 29, 3, 1.5, '#f0b93a');
+    }
+    if (riding) { drawPerson(g, x + 13, y - 2, { dir: 1, pose: 'ride', sit: true, t, style: STYLE_SAM }); line(g, x + 12, y - 15, x + 18 + Math.cos(spin * 2) * 2, y - 1 + Math.sin(spin * 2) * 2, '#454a57', 3); }
+  },
+
+  back(g) {
+    // Essex Hall: brick, with the east-stair windows one above the other
+    R(g, 0, 0, 146, 150, '#5a2f2b');
+    const rb = rnd(17);
+    for (let row = 0, y = 0; y < 150; y += 2, row++) {
+      R(g, 0, y + 1.5, 146, 0.5, '#3f201d');
+      for (let x = (row % 2) * 2.5 - 2.5; x < 144; x += 5) { R(g, x, y, 0.5, 1.5, '#3f201d'); const v = rb(), bw = Math.min(4.5, 143.5 - x); if (v < 0.18) R(g, x + 0.5, y, bw, 1.5, '#663631'); else if (v < 0.3) R(g, x + 0.5, y, bw, 1.5, '#4f2925'); }
+    }
+    shade(g, 0, 0, 146, 50, '#000000', 0.5, 0);
+    R(g, 0, 138, 146, 12, '#59606e'); speck(g, 0, 138, 146, 12, ['#636b7a', '#4f5562'], 220, 18); R(g, 0, 138, 146, 1, '#eef1f2'); R(g, 0, 139, 146, 0.5, '#c9d3e6');
+    R(g, 144, 0, 2, 150, '#3b1f1c'); R(g, 136, 0, 3, 138, '#454a57'); R(g, 136, 0, 0.5, 138, '#7a8190'); for (let y = 20; y < 138; y += 30) R(g, 135.5, y, 4, 1.5, '#23262e');
+    const win = (y, h, name) => {
+      R(g, 91, y - 3, 32, 2, '#9aa1ad'); R(g, 91, y - 3, 32, 0.5, '#c9cfd6');
+      R(g, 92, y - 1, 30, h + 2, '#c9cfd6'); R(g, 92, y - 1, 30, 0.5, '#eef1f2'); R(g, 94, y, 26, h, '#0f1630'); shade(g, 94, y, 26, h, '#2f3f73', 0.55, 0);
+      for (let by = y + 1; by < y + (h >> 1); by += 1.5) { R(g, 94.5, by, 11.5, 0.5, '#2a3458'); R(g, 108, by, 11.5, 0.5, '#2a3458'); }
+      R(g, 106.5, y, 1, h, '#c9cfd6'); R(g, 94, y + (h >> 1), 26, 1, '#c9cfd6'); R(g, 94, y + (h >> 1) + 1, 26, 0.5, '#6b7180');
+      alpha(g, 0.2, () => { line(g, 96, y + h - 2, 104, y + 2, '#eef1f2', 1); line(g, 110, y + h - 2, 116, y + 4, '#eef1f2', 0.5); });
+      R(g, 90.5, y + h + 1, 33, 2, '#c9cfd6'); R(g, 90.5, y + h + 1, 33, 1, '#ffffff'); R(g, 90.5, y + h + 3, 33, 0.5, '#3f201d');
+      if (name) { R(g, 98.5, y + h + 5.5, 17, 12, '#9aa1ad'); R(g, 99, y + h + 6, 16, 11, '#23262e'); text(g, name, 107, y + h + 8, '#eef1f2', { anchor: 'c' }); }
+    };
+    win(34, 24, '2E'); win(100, 22, '1E');
+    R(g, 90.5, 4, 33, 2, '#c9cfd6'); R(g, 90.5, 4, 33, 1, '#ffffff'); R(g, 92, 0, 30, 4, '#c9cfd6'); R(g, 94, 0, 26, 3, '#0f1630'); R(g, 106.5, 0, 1, 3, '#c9cfd6');           // underside of 3E
+    // front doors, lit from inside
+    glow(g, 41, 118, 46, '#f7e08a', 0.005);
+    text(g, 'ESSEX HALL', 13.5, 77.5, '#3f201d'); text(g, 'ESSEX HALL', 13, 77, '#c9cfd6');
+    R(g, 19, 89, 44, 61, '#1b1e2b'); R(g, 20, 90, 42, 60, '#23262e'); R(g, 20, 90, 42, 0.5, '#454a57');
+    for (const dx of [23, 42]) {
+      R(g, dx, 93, 17, 57, '#c9a85a'); shade(g, dx, 93, 17, 57, '#fff3b8', 0.55, 0); R(g, dx, 140, 17, 10, '#a88a4a');
+      alpha(g, 0.25, () => line(g, dx + 3, 148, dx + 12, 96, '#ffffff', 1));
+      R(g, dx + 2, 124, 13, 2, '#454a57'); R(g, dx + 2, 124, 13, 0.5, '#9aa1ad');
+    }
+    R(g, 36, 70, 10, 3, '#23262e'); R(g, 36, 70, 10, 0.5, '#454a57'); R(g, 37, 73, 8, 1.5, '#f7e08a'); R(g, 38, 73, 6, 0.5, '#ffffff'); glow(g, 41, 74, 8, '#f7e08a', 0.03);
+    R(g, 66, 116, 4, 8, '#0b0d14'); R(g, 66, 116, 4, 0.5, '#454a57'); R(g, 67, 118, 2, 1, '#6cff8f');
+    // lamplight
+    cone(g, 263, 67, 10, 104, 84, '#f7e08a', 0.17);
+    // ground: snow, with a trodden path
+    R(g, 0, 150, W, 30, '#c9d3e6'); speck(g, 0, 150, W, 30, ['#dfe6f3', '#b4c0da', '#eef1f2'], 1500, 19);
+    R(g, 0, 150, W, 1, '#eef1f2'); R(g, 146, 148.5, 174, 2, '#dfe6f3');
+    R(g, 10, 158, 304, 11, '#aab6d3'); dots(g, 10, 157, 304, 1, '#aab6d3', 2); dots(g, 10, 169, 304, 1, '#aab6d3', 2); speck(g, 10, 158, 304, 11, ['#8f9bbd', '#bcc7e0'], 520, 20);
+    for (let i = 0; i < 14; i++) { const fx = 20 + i * 21 + (i % 2) * 3, fy = 161 + (i % 2) * 4; R(g, fx, fy, 3, 1.5, '#8793b6'); R(g, fx + 3.5, fy + 0.5, 1.5, 1, '#8793b6'); }
+    shade(g, 0, 150, 146, 7, '#3f4a6b', 0.45, 0);
+    for (let i = 0; i < 7; i++) alpha(g, 0.035, () => R(g, 14 + i * 3, 151 + i, 56 - i * 6, 15 - i * 1.5, '#f7e08a'));
+    for (let i = 0; i < 7; i++) alpha(g, 0.04, () => R(g, 222 + i * 4, 151 + i * 1.5, 84 - i * 8, 27 - i * 3, '#f7e08a'));
+    // snowbank and a bare tree
+    for (let i = 0; i < 18; i++) { const hh = 2.5 + 5 * Math.sin(i / 17 * Math.PI); R(g, 275 + i * 2.5, 150 - hh, 2.5, hh + 1, '#dfe6f3'); R(g, 275 + i * 2.5, 150 - hh, 2.5, 0.5, '#ffffff'); }
+    line(g, 306, 148, 306, 116, '#1b1e2b', 2); line(g, 306, 128, 298, 116, '#1b1e2b', 1); line(g, 298, 116, 295, 109, '#1b1e2b', 0.5); line(g, 307, 122, 315, 110, '#1b1e2b', 1); line(g, 315, 110, 318, 103, '#1b1e2b', 0.5);
+    line(g, 306, 118, 302, 106, '#1b1e2b', 1); line(g, 302, 106, 303, 99, '#1b1e2b', 0.5); line(g, 311, 116, 319, 113, '#1b1e2b', 0.5); line(g, 301, 120.5, 294, 119, '#1b1e2b', 0.5);
+    R(g, 298.5, 115.5, 3, 0.5, '#eef1f2'); R(g, 311, 109.5, 3.5, 0.5, '#eef1f2'); R(g, 302, 105.5, 2, 0.5, '#eef1f2');
+    // lamp post
+    R(g, 262, 66, 2, 84, '#1b1e2b'); R(g, 262, 66, 0.5, 84, '#454a57'); R(g, 256, 62, 14, 3, '#1b1e2b'); R(g, 256, 61.5, 14, 0.5, '#eef1f2'); R(g, 258, 65, 10, 2, '#f7e08a'); R(g, 259, 65, 8, 0.5, '#ffffff'); R(g, 260, 148, 6, 2, '#1b1e2b');
+    glow(g, 263, 66, 8, '#f7e08a', 0.03);
+    // bike rack and a bike that has seen better winters
+    R(g, 154, 143, 92, 2, '#6b7180'); R(g, 154, 143, 92, 0.5, '#c9cfd6'); R(g, 154, 142.5, 92, 0.5, '#eef1f2'); for (let x = 154; x < 247; x += 23) { R(g, x, 143, 2, 12, '#6b7180'); R(g, x, 143, 0.5, 12, '#9aa1ad'); }
+    ring(g, 238, 153, 6, '#0b0d14', 1); ring(g, 238, 153, 5, '#454a57', 0.5); line(g, 234, 149, 242.5, 157.5, '#6b7180', 0.5); line(g, 242.5, 149, 234, 157.5, '#6b7180', 0.5);
+    line(g, 238, 153, 228, 141, '#3f5fa8', 1.5); line(g, 228, 141, 218, 153, '#3f5fa8', 1.5); line(g, 228, 141, 238, 141, '#3f5fa8', 1.5);
+    R(g, 236.5, 137, 1, 5, '#9aa1ad'); R(g, 234.5, 136.5, 5, 1, '#1b1e2b'); R(g, 224.5, 138, 8, 2, '#1b1e2b'); R(g, 224.5, 136.5, 8, 2, '#eef1f2'); R(g, 225.5, 135.5, 6, 1, '#ffffff'); R(g, 216, 153, 4, 2, '#454a57');
+  },
+  hots: []
+};
+rooms.out = out; out.id = 'out';
+
+async function outArrive() {
+  await lines(['sam', "Outside. Snow, and the bridge lit up like a string of lights somebody forgot to take down."],
+              ['sam', "My own bike has had a flat since October. The club's cargo bike it is."]);
+}
+
+/* ---------- the note ---------- */
+function drawNote(g) {
+  alpha(g, 0.8, () => R(g, 0, 0, W, H, '#0b0d14'));
+  R(g, 70, 8, 180, 142, '#c9cfd6'); R(g, 74, 12, 172, 134, '#eef1f2'); R(g, 150, 5, 20, 8, '#f0b93a');
+  text(g, 'CLUB CARGO BIKE', 160, 20, '#b33a3a', { anchor: 'c' });
+  text(g, "This week's combination:", 84, 38, '#23262e');
+  text(g, 'the time a loonie takes to fall from the sill of window 3E to the ground, in hundredths of a second.', 84, 54, '#23262e', { maxw: 152 });
+  text(g, 'No air resistance. No excuses.', 84, 106, '#23262e');
+  text(g, '- the Treasurer', 236, 126, '#6b7180', { anchor: 'r' });
+}
+async function lookNote() {
+  const f = S.f;
+  const p = closeup(drawNote, { title: 'Note on the handlebar' });
+  await lines(['sam', "'This week's combination: the time a loonie takes to fall from the sill of window 3E to the ground, in hundredths of a second.'"],
+              ['sam', "'No air resistance. No excuses. The Treasurer.'"]);
+  if (!f.readNote) {
+    f.readNote = 1;
+    await say('sam', f.sawPlan ? "Window 3E. Its height is on the fire plan I photographed." : "I'd need to know how high that sill is. Somebody must have written it down somewhere.");
+  }
+  await p;
+}
+
+/* ---------- the lock ---------- */
+const lock = { resolve: null };
+function dials() { if (!S.f.dials) S.f.dials = [0, 0, 0]; return S.f.dials; }
+function lockLabels() {
+  const d = dials();
+  for (let i = 0; i < 3; i++) { const el = $('lk-' + i); el.textContent = ''; const c = pixLabel(String(d[i]), '#f7e08a'); c.style.width = c.width * 2 + 'px'; c.style.height = c.height * 2 + 'px'; el.appendChild(c); el.setAttribute('aria-label', 'dial ' + (i + 1) + ' shows ' + d[i]); }
+}
+function buildLockPanel() {
+  for (let i = 0; i < 3; i++) {
+    setBtn($('lk-u' + i), '\u25b2', 'Dial ' + (i + 1) + ' up'); setBtn($('lk-d' + i), '\u25bc', 'Dial ' + (i + 1) + ' down');
+    $('lk-u' + i).addEventListener('click', () => { if (!lock.resolve) return; const d = dials(); d[i] = (d[i] + 1) % 10; lockLabels(); });
+    $('lk-d' + i).addEventListener('click', () => { if (!lock.resolve) return; const d = dials(); d[i] = (d[i] + 9) % 10; lockLabels(); });
+  }
+  setBtn($('lk-try'), 'PULL', 'Pull the lock'); setBtn($('lk-no'), 'STEP BACK', 'Step back from the lock');
+  const done = v => () => { if (speech) { endSpeech(); return; } if (lock.resolve) { const r = lock.resolve; lock.resolve = null; r(v); } };
+  $('lk-try').addEventListener('click', done('try')); $('lk-no').addEventListener('click', done('no'));
+}
+function drawLock(g) {
+  alpha(g, 0.8, () => R(g, 0, 0, W, H, '#0b0d14'));
+  const d = dials();
+  ring(g, 160, 58, 36, '#6b7180', 4); ring(g, 160, 58, 35.5, '#c9cfd6', 2.5); ring(g, 160, 58, 35, '#eef1f2', 0.5);
+  R(g, 96, 62, 128, 62, '#d98a2b'); R(g, 96, 62, 128, 4, '#f7e08a'); R(g, 96, 120, 128, 4, '#8a5a3c'); R(g, 100, 66, 120, 54, '#f0b93a');
+  for (let i = 0; i < 3; i++) {
+    const x = 110 + i * 36;
+    R(g, x, 72, 28, 42, '#0b0d14'); R(g, x + 2, 74, 24, 38, '#eef1f2'); R(g, x + 2, 74, 24, 6, '#c9cfd6'); R(g, x + 2, 106, 24, 6, '#c9cfd6');
+    const c = textBlock(String(d[i]), '#0b0d14');
+    g.drawImage(c, x + 14 - Math.round(c.uw * 1.5), 82, c.uw * 3, c.uh * 3);
+  }
+  text(g, 'hundredths of a second', 160, 132, '#c9cfd6', { anchor: 'c' });
+}
+const WRONG = {
+  '142': "Nearly. I chopped the number off instead of rounding it.",
+  '141': "No. I rounded g up to ten to keep it simple. The lock is not that forgiving.",
+  '101': "No. I've lost a factor of two somewhere. I always lose a factor of two somewhere.",
+  '204': "No. Two point oh four is the time squared. There's a square root still to take.",
+  '102': "No. I divided the height by g and stopped there. That isn't even a time.",
+  '140': "No. Fourteen metres per second is how fast it lands, not how long it takes.",
+  '107': "No. That's the fall from window 2E. The note says 3E.",
+  '049': "No. That's the fall from window 1E, on the ground floor. The note says 3E.",
+  '170': "No. That's from the roof edge. The note says the sill of window 3E.",
+  '100': "Worth a try. No.",
+  '123': "One, two, three. The Treasurer is many things, but not that.",
+  '000': "It's still set to zero, zero, zero. That would have been embarrassing for everyone."
+};
+async function useLock() {
+  const f = S.f;
+  if (f.unlocked) return;
+  await walkTo(168, 164); hero.dir = 1;
+  if (!f.readNote && !f.lockSeen) { f.lockSeen = 1; await say('sam', "A combination lock, three dials. A thousand possibilities, and a note taped to the handlebar."); }
+  overlay = { draw: drawLock, panel: true, locked: true, title: 'Combination lock', resolve() {}, click() {} };
+  for (;;) {
+    showPanel('lock'); lockLabels();
+    const a = await new Promise(r => { lock.resolve = r; });
+    if (a === 'no') break;
+    const code = dials().join('');
+    f.lockTries = (f.lockTries || 0) + 1;
+    if (code === CODE) {
+      f.unlocked = 1; note('time');
+      await lines(['sys', "CLICK."],
+                  ['sam', "One point four three seconds. It's open!"],
+                  ['sam', "Ten metres of fall in under a second and a half. Physics: the only subject that opens bike locks."]);
+      overlay = null; showPanel('main');
+      await ending();
+      return;
+    }
+    if (WRONG[code]) await say('sam', WRONG[code]);
+    else {
+      f.guess = (f.guess || 0) + 1;
+      await say('sam', ["The lock doesn't budge.", "No. The lock and I disagree.", "Not that either.", "Guessing would take a thousand tries, and I have until midnight. I should work it out."][Math.min(3, (f.guess - 1) % 5)]);
+    }
+  }
+  overlay = null; showPanel('main');
+}
+
+/* ---------- the end of the scene ---------- */
+async function ending() {
+  await walkTo(196, 164); hero.dir = 1; hero.pose = 'reach'; await sleep(400);
+  take('package'); S.f.packageGone = 1; hero.pose = 'stand';
+  await say('sam', "Package in the box. This way up. Not tilted.");
+  setClock('11:19');
+  await lines(['sam', "Forty-one minutes, one river. Easy."]);
+  hero.pose = 'phone';
+  await lines(['vern', "You said that about Midterm 1."]);
+  hero.pose = 'stand';
+  await walkTo(184, 164);
+  out.riding = true;
+  await tween(2600, u => { out.bikeDX = 190 * u * u; });
+  await tween(600, u => { fade = u; });
+  S.done = true; mode = 'end'; out.riding = false; out.bikeDX = 0;
+  save();
+  await tween(500, u => { fade = 1 - u; });
+  endCard();
+}
+
+out.hots = [
+  { id: 'door', name: 'front doors', rect: [20, 90, 42, 60], at: [40, 164], def: 'use',
+    look: "The front doors of Essex Hall. Warm in there. I have a key card and I know how to use it.",
+    use: () => goRoom('lobby', 292, LOB.walkY, -1) },
+  { id: 'name', name: 'ESSEX HALL', rect: [12, 75, 58, 11], far: true, def: 'look',
+    look: "ESSEX HALL, in metal letters. One of the S's has been crooked since before I enrolled." },
+  { id: 'w1', name: 'window 1E', rect: [92, 98, 30, 42], far: true, def: 'look',
+    look: "Window 1E, ground floor. There's a little plate under each sill with the window's name on it." },
+  { id: 'w2', name: 'window 2E', rect: [92, 32, 30, 44], far: true, def: 'look',
+    look: "Window 2E, one floor up." },
+  { id: 'w3', name: 'window 3E', rect: [90, 0, 34, 9], far: true, def: 'look',
+    look: "The sill of window 3E, the top floor. From down here I can only see the underside of it. It is a long way up, and I couldn't tell you how long." },
+  { id: 'bike', name: 'cargo bike', rect: [164, 128, 58, 34], at: [178, 164], def: 'use', face: 1,
+    look: [[['sam', "The club's cargo bike. The treasurer changes the combination every week and leaves a riddle on it, so that only physics students can borrow it."],
+            ['sam', "It has worked so far. Mostly because nobody else wants it."]]],
+    use: useLock, take: useLock, useWith: { package: "Once it's unlocked. I'm not leaving the package in an unattended bike.", wrench: "I am not breaking the club's lock with the club's wrench." } },
+  { id: 'lock', name: 'combination lock', rect: [170, 142, 12, 12], at: [168, 164], def: 'use', when: () => !S.f.unlocked, face: 1,
+    look: "A combination lock with three dials, and a cable through the back wheel and the rack.",
+    use: useLock, take: "That's the idea, yes." },
+  { id: 'note', name: 'note on the handlebar', rect: [201, 123, 11, 12], at: [196, 164], def: 'look', when: () => !S.f.unlocked, face: 1,
+    look: lookNote, take: lookNote, use: lookNote },
+  { id: 'dead', name: 'old bike', rect: [214, 134, 32, 26], at: [230, 164], def: 'look',
+    look: "Somebody's bike, missing a wheel and wearing a hat of snow. It has been here longer than the rack has." },
+  { id: 'lamp', name: 'lamp', rect: [254, 60, 18, 90], far: true, def: 'look',
+    look: "Snow falling through the lamplight. Windsor in winter: all of the charm, none of the feeling in your fingers." },
+  { id: 'bridge', name: 'bridge', rect: [150, 70, 100, 50], far: true, def: 'look',
+    look: "The Ambassador Bridge, strung with lights. Detroit is at the other end of it. So is my deadline." }
+];
+/* =====================================================================
+   Hints, the whiteboard notebook, title and end cards, start-up
+   ===================================================================== */
+
+/* The robot's hints: three per situation, from vague to nearly explicit. */
+function hintFor() {
+  const f = S.f, R_ = NAMES.robot, G_ = NAMES.guard;
+  if (!has('package') && !f.packageGone) return ['pkg', [
+    "You have a delivery. I see no delivery in your hands. I see a table.",
+    "The package is on the coffee table. Pick it up. This is the easy part of your evening.",
+    "Pick up the package from the coffee table, then try the door to the stairs."]];
+  if (!f.doorOpen) {
+    if (has('card')) return ['swipe', ["You have the card. The door has a reader. I trust you to combine these."]];
+    if (f.cardDown) return ['cardbot', ["It is on my head. Pick it up."]];
+    if (!f.triedDoor) return ['door', [
+      "The way out is the rectangular thing with the handle.",
+      "Try the door. It will want something from you. Doors in this building always do.",
+      "Use the door to the stairs. Then look at the top shelf above the cage."]];
+    if (f.ladder === 'pend') return ['step', [
+      "Which step. Honestly.",
+      "Where the ball starts is how high it finishes. How high do you want it to finish?",
+      "Level with the card: the second step. From the top it would arrive with height to spare, and spend the spare on my shelf."]];
+    if (!f.swung) return ['pend0', [
+      "You cannot reach the card, and I am not moving. But something in this room goes up without being carried.",
+      "The pendulum on the bench swings right across the room. Consider where the far end of its swing is.",
+      "Use the pendulum: pull the ball back, let it go, and watch how high it gets next to the shelf."]];
+    if (f.ladder === 'inv') return ['place', [
+      "A ladder in a bag lifts nobody.",
+      "Stand it where you let the ball go from: on the side of the bench away from the cage.",
+      "Use the stepladder with the pendulum."]];
+    return ['ladder', [
+      "It rose as high as you released it. That is not a coincidence. That is the course.",
+      "The card is higher than your hands. So the ball must start higher than your hands. You need altitude.",
+      f.boxes ? "The stepladder between the bench and me. Pick it up." : "There is a stepladder under the pizza boxes. Evict the pizza."]];
+  }
+  if (!f.margeGone) {
+    if (!f.metMarge) return ['meet', [
+      "Go and see what stands between you and the front doors.",
+      "Walk down the stairs to the lobby. Somebody will have something to say about it.",
+      "Try the stairs to the lobby, and listen to " + G_ + "."]];
+    if (!(has('wrench') && has('ball'))) return ['items', [
+      "You will want to make a noise somewhere you are not.",
+      "Your hands are too empty. The club toolbox and the ball-stack demo are not.",
+      !has('wrench') && !has('ball') ? "Fetch the wrench from the toolbox under the bench, and the small rubber ball from the couch."
+        : !has('wrench') ? "You still need the wrench from the toolbox under the bench." : "You still need the small rubber ball from the couch in the club."]];
+    if (!f.toyTries && !f.readMemo) return ['memo', [
+      G_ + " follows a procedure. The procedure is posted. Reading is free.",
+      "The notice board on the mezzanine. Rule three is the interesting one.",
+      "One noise, she goes to it. Two noises, she comes for you. A noise she cannot place sends her to the office. Make one noise in two places."]];
+    if (!f.toyTries) return ['rail', [
+      "Two objects, two hands, one railing.",
+      "A dropped thing lands under you. A thrown thing lands far away. Now make them land as one noise.",
+      "Use the wrench or the ball on the end of the mezzanine railing."]];
+    return ['toy', [
+      "You gave the ball a head start because it has farther to go. Farther sideways. Is sideways what makes a thing fall?",
+      "There is a strobe photograph in the club. One ball dropped, one fired sideways. They stay level all the way down.",
+      "Let go of both at the same instant, and throw the ball hard enough to clear the desk. Same height, same instant, same landing time."]];
+  }
+  if (!f.unlocked) {
+    if (!f.beenOut) return ['goout', ["The front doors. Use your card. I should not have to say this."]];
+    if (!f.readNote) return ['note', [
+      "The bike has a lock. The lock has a note. Start with the note.",
+      "Look at the note taped to the handlebar of the cargo bike."]];
+    if (!f.sawPlan) return ['plan', [
+      "The note names a window. Windows have heights. Somebody wrote them down.",
+      "There is a fire-safety plan on the mezzanine. It lists every window sill.",
+      "Go back inside, up the stairs, and look at the fire-safety plan. You want window 3E."]];
+    return ['calc', [
+      "A coin, falling from rest. You have known how this goes since week four.",
+      "From rest, the distance fallen grows as the square of the time. You have the distance and you have g. One unknown.",
+      "Ten metres equals one half of g times the time squared. Solve for the time, and write it in hundredths of a second: three digits."]];
+  }
+  return ['done', ["You are done here. Go. The river will not cross itself."]];
+}
+async function giveHint() {
+  const [key, ls] = hintFor(), n = S.hint[key] || 0;
+  S.hint[key] = n + 1;
+  showSentence(room.id === 'club' ? 'Ask ' + NAMES.robot : 'Phone ' + NAMES.robot);
+  if (room.id !== 'club' && !S.f.phoned) { S.f.phoned = 1; await say('sam', "I'll call " + NAMES.robot + ". He answers on the first ring. He has nothing else on."); }
+  await say('vern', ls[Math.min(n, ls.length - 1)]);
+}
+function askHint() {
+  if (busy || overlay || choiceResolve || mode !== 'play') return;
+  run(giveHint);
+}
+
+/* The club whiteboard doubles as the notebook: ideas go up once they have been used. */
+const NOTE_TEXT = {
+  pendulum: "A pendulum climbs back to the height it was let go from, and no higher.",
+  fall: "Dropped, or thrown flat: same height, same instant, same landing time.",
+  time: "From rest, the distance fallen grows as the time squared. Ten metres takes 1.43 s."
+};
+function drawBoard(g) {
+  alpha(g, 0.8, () => R(g, 0, 0, W, H, '#0b0d14'));
+  R(g, 20, 8, 280, 148, '#9aa1ad'); R(g, 24, 12, 272, 136, '#e9edf0'); R(g, 24, 149, 272, 4, '#6b7180');
+  alpha(g, 0.5, () => { R(g, 30, 32, 90, 16, '#d3d9de'); R(g, 190, 100, 96, 40, '#d3d9de'); });
+  line(g, 34, 36, 70, 36, '#9db3da'); line(g, 34, 42, 96, 42, '#9db3da');
+  line(g, 250, 22, 250, 30, '#454a57'); line(g, 250, 22, 270, 46, '#454a57'); disc(g, 271, 48, 3, '#b33a3a'); line(g, 236, 22, 278, 22, '#454a57');
+  line(g, 200, 110, 280, 134, '#d9a0a0'); line(g, 200, 134, 280, 110, '#d9a0a0');
+  text(g, 'KETTLE FUND: everyone owes $2', 34, 20, '#3c8f4f');
+  if (!S.notes.length) text(g, 'Nothing of mine up here yet.', 40, 70, '#6b7180');
+  else {
+    text(g, 'TONIGHT:', 34, 56, '#b33a3a');
+    let y = 70;
+    for (const id of S.notes) { const c = text(g, '\u00b7 ' + NOTE_TEXT[id], 34, y, '#1f2a4d', { maxw: 236 }); y += c.uh + 6; }
+  }
+}
+async function lookBoard() {
+  const p = closeup(drawBoard, { title: 'Whiteboard' });
+  await say('sam', S.notes.length ? "Half-erased derivations, the kettle fund, and the things I've worked out tonight." : "Half-erased derivations and the kettle fund. Half of this is somebody's thesis. Nobody remembers whose.");
+  await p;
+}
+
+/* ---------- how to play: a card before the first scene, and three one-time tips ---------- */
+const TIPS = [
+  ['point', "Click a thing to do the obvious thing with it. Click the floor to walk there."],
+  ['verb',  "For anything else, pick a verb first: LOOK AT, PICK UP, USE or TALK TO."],
+  ['bag',   "To use something you carry, click it in your pockets, then click a thing in the room."],
+  ['robot', "Stuck? HINT asks the robot, three hints per problem. SCAN marks what you can click."],
+  ['skip',  "A click skips a line of talk. No try is ever fatal, and your progress saves itself."]
+];
+const POINTER = ['G........', 'GG.......', 'GWG......', 'GWWG.....', 'GWWWG....', 'GWWWWG...', 'GWWWWWG..', 'GWWWWWWG.', 'GWWWWGGGG', 'GWGWWG...', 'GG.GWWG..', 'G...GWWG.', '.....GG..'];
+function tipIcon(g, kind, x, y, t) {
+  if (kind === 'point') {
+    const u = (t / 900) % 1;
+    alpha(g, 1 - u, () => ring(g, x + 8, y + 6, 2 + u * 5, '#f0b93a', 0.5));
+    spr(g, x + 9, y + 6, POINTER);
+  } else if (kind === 'verb') {
+    R(g, x + 2.5, y + 6.5, 21, 10, '#f0b93a'); R(g, x + 3, y + 7, 20, 9, '#2f3f73'); R(g, x + 3, y + 15, 20, 1, '#1f2a4d');
+    tiny(g, 'USE', x + 13, y + 9.6, '#e8ecf4', 'c');
+  } else if (kind === 'bag') {
+    R(g, x + 4.5, y + 3, 17, 17, '#2f3f73'); R(g, x + 5, y + 3.5, 16, 16, '#1f2a4d');
+    g.save(); g.translate(x + 5, y + 3.5); ITEMS.package.icon(g); g.restore();
+  } else if (kind === 'robot') {
+    line(g, x + 18, y + 5, x + 21, y + 1.5, '#6b7180', 0.5); disc(g, x + 21, y + 1, 0.5, '#e06a4f');
+    R(g, x + 3, y + 5, 20, 13, '#c9b98f'); R(g, x + 3, y + 5, 20, 0.5, '#f1e7c6'); R(g, x + 3, y + 17, 20, 1, '#8a7a55');
+    R(g, x + 4.5, y + 6.5, 13, 9.5, '#0f2a1c');
+    for (let i = 0; i < 26; i++) R(g, x + 4.5 + i * 0.5, y + 10.5 + Math.round(Math.sin(i * 0.55 + t / 180) * 2.2 * K) / K, 0.5, 1, '#6cff8f');
+    R(g, x + 19, y + 7, 2.5, 2, '#454a57'); R(g, x + 19, y + 10.5, 2.5, 2, '#454a57'); R(g, x + 19, y + 14, 2.5, 2, '#454a57');
+  } else {
+    R(g, x + 4, y + 4, 18, 11, '#e8ecf4'); R(g, x + 3, y + 5, 20, 9, '#e8ecf4'); R(g, x + 7, y + 15, 3, 1.5, '#e8ecf4'); R(g, x + 7, y + 16.5, 1.5, 1.5, '#e8ecf4');
+    const k = Math.floor(t / 350) % 4;
+    for (let i = 0; i < 3; i++) disc(g, x + 8 + i * 5, y + 9, 1, i < k ? '#141b33' : '#9aa1ad');
+  }
+}
+function drawTips(g, t) {
+  alpha(g, 0.9, () => R(g, 0, 0, W, H, '#0b0d14'));
+  R(g, 13, 4, 294, 172, '#2f3f73'); R(g, 14, 5, 292, 170, '#141b33'); R(g, 14, 5, 292, 21, '#1f2a4d'); R(g, 14, 26, 292, 0.5, '#2f3f73');
+  bigText3(g, 'HOW TO PLAY', 160, 7, '#f0b93a', 2);
+  TIPS.forEach(([icon, s], i) => {
+    const y = 30 + i * 26.5;
+    R(g, 20.5, y - 0.5, 27, 24, '#2f3f73'); R(g, 21, y, 26, 23, '#0b0d14');
+    tipIcon(g, icon, 21, y, t);
+    const c = textBlock(s, '#e8ecf4', { maxw: 246 });
+    g.drawImage(c, 54, Math.round((y + 11.5 - c.uh / 2) * K) / K, c.uw, c.uh);
+  });
+  text(g, 'You can read these again under MENU.', 160, 163.5, '#8f9bbd', { anchor: 'c' });
+}
+async function showTips() {
+  $('caption').textContent = 'How to play. ' + TIPS.map((x, i) => (i + 1) + '. ' + x[1]).join(' ') + ' You can read these again under MENU.';
+  overlay = { draw: drawTips, locked: true, title: 'How to play', click() {}, resolve() {} };
+  await choose([{ label: "Got it. Let's go", v: 1 }]);
+  overlay = null; $('caption').textContent = '';
+}
+async function coach() {               // shown once each, when they first become useful
+  const f = S.f;
+  if (mode !== 'play' || overlay || S.done) return;
+  if (S.inv.length && !f.tipPockets) { f.tipPockets = 1; await say('tip', "What you pick up goes in your pockets: the squares under the picture. Click it there, then click a thing in the room, to use one on the other."); }
+  else if (f.triedDoor && !f.tipHint) { f.tipHint = 1; await say('tip', "If you get stuck, HINT asks " + NAMES.robot + ". He gives three hints per problem, each less vague than the last."); }
+  else if (f.swung && !f.tipScan && !f.cardDown) { f.tipScan = 1; await say('tip', "SCAN marks everything in the room that you can click."); }
+}
+
+/* ---------- title and end cards ---------- */
+function bigText3(g, s, cx, y, color, k) {
+  const c = textBlock(s, color), sh = textBlock(s, '#0b0d14');
+  const x = Math.round(cx - c.uw * k / 2);
+  g.drawImage(sh, x + k / 2, y + k / 2, c.uw * k, c.uh * k);
+  g.drawImage(c, x, y, c.uw * k, c.uh * k);
+}
+function drawTitle(g, t) {
+  out.sky(g, t, true);
+  R(g, 0, 127, W, 53, '#c9d3e6'); R(g, 0, 127, W, 2, '#eef1f2'); dots(g, 0, 129, W, 2, '#aab6d3', 3);
+  // a small courier on a cargo bike, heading for the bridge
+  const bx = 40 + ((t / 60) % 300);
+  out.bike(g, bx - 172, t, true);
+  out.snow(g, t, 70);
+  bigText3(g, 'THE LAST', 160, 18, '#f0b93a', 3);
+  bigText3(g, 'DELIVERY', 160, 44, '#f0b93a', 3);
+  text(g, 'Essex Hall, 11:02 p.m.', 160, 76, '#eef1f2', { anchor: 'c', outline: '#0b0d14' });
+  text(g, 'An adventure for PHYS 2500', 160, 166, '#3f4a6b', { anchor: 'c' });
+}
+function drawEnd(g, t) {
+  out.sky(g, t, true);
+  R(g, 0, 127, W, 53, '#c9d3e6'); R(g, 0, 127, W, 2, '#eef1f2');
+  out.snow(g, t, 70);
+  alpha(g, 0.86, () => R(g, 18, 8, 284, 150, '#0b0d14'));
+  bigText3(g, 'TO BE CONTINUED', 160, 16, '#f0b93a', 2);
+  text(g, '11:19 p.m.   41 minutes to midnight, and one river.', 160, 40, '#eef1f2', { anchor: 'c' });
+  text(g, 'On the club whiteboard tonight:', 30, 58, '#a9c6f2');
+  let y = 72;
+  for (const id of ['pendulum', 'fall', 'time']) { const c = text(g, '\u00b7 ' + NOTE_TEXT[id], 30, y, '#f7e08a', { maxw: 258 }); y += c.uh + 5; }
+}
+async function endCard() {
+  $('caption').textContent = 'To be continued. On the club whiteboard tonight: ' + Object.values(NOTE_TEXT).join(' ');
+  await choose([{ label: 'Play again from the start', v: 1 }]);
+  clearSave(); S = freshState();
+  titleFlow();
+}
+async function titleFlow() {
+  mode = 'title'; fade = 0; overlay = null; speech = null; hero.path = [];
+  renderInv(); setClock(S.clock); setMenuLabels();
+  $('caption').textContent = 'The Last Delivery. Essex Hall, 11:02 p.m. A point-and-click adventure for PHYS 2500.';
+  const saved = loadSave();
+  const v = await choose(saved ? [{ label: 'Continue', v: 'cont' }, { label: 'New game', v: 'new' }] : [{ label: 'Start', v: 'new' }]);
+  if (v === 'cont') resume(saved); else newGame();
+}
+function resume(saved) {
+  S = saved; S.opt = S.opt || { manual: false };
+  renderInv(); setClock(S.clock); setMenuLabels();
+  enterRoom(S.room, S.x, S.y, S.dir);
+  if (S.done) { mode = 'end'; endCard(); return; }
+  mode = 'play'; fade = 1; tween(350, u => { fade = 1 - u; });
+  $('caption').textContent = '';
+}
+function newGame() {
+  S = freshState(); S.started = true;
+  renderInv(); setClock(S.clock);
+  mode = 'play'; enterRoom('club', 150, FLOOR_Y, -1);
+  fade = 1;
+  run(async () => {
+    showSentence('How to play');
+    await tween(400, u => { fade = 1 - u; });
+    await showTips();
+    showSentence('Essex Hall, 11:02 p.m.');
+    await lines(['sys', "The Physics Club, Essex Hall basement. 11:02 p.m."]);
+    hero.pose = 'phone';
+    await lines(['sys', "BZZT. BZZT."],
+                ['sam', "A job? At this hour?"],
+                ['sam', "'" + NAMES.company + ": RUSH. One sealed package, Essex Hall to Detroit, before midnight. Do not open. Do not tilt.'"],
+                ['sam', "'P.S. It is already on your table.'"]);
+    hero.pose = 'stand'; hero.dir = -1;
+    await lines(['sam', "...It is already on my table."],
+                ['vern', "It arrived at 10:58. I did not sign for it. I do not have hands. I have a caliper."],
+                ['sam', "Fifty-eight minutes, one river. Easy."],
+                ['vern', "You said that about Midterm 1."]);
+  });
+}
+
+/* ---------- main loop and start-up ---------- */
+let lastTs = 0;
+function frame(ts) {
+  let dt = Math.min(60, ts - lastTs || 16) * T.speed; lastTs = ts;
+  try {
+    while (dt > 0) {
+      const h = Math.min(33, dt); dt -= h;
+      tickTime(h);
+      if (mode === 'play') { moveHero(h); if (room.update) room.update(h); }
+      if (speech && T.now >= speech.endAt) endSpeech();
+    }
+    render();
+  } catch (e) { console.error(e); }                 // one bad frame must not stop the game
+  requestAnimationFrame(frame);
+}
+function boot(data) {
+  buildHud(); buildToyPanel(); buildLockPanel(); showPanel('choices'); fit();
+  room = rooms.club;
+  if (data && data.v === 1 && data.started) { resume(data); showPanel('main'); }
+  else titleFlow();
+  requestAnimationFrame(frame);
+}
+/* When the page is republished while somebody has it open, carry the game across the reload. */
+const HOT = window.claude && window.claude.hot;
+if (HOT && HOT.snapshot) HOT.snapshot(() => (mode === 'title' ? {} : S));
+if (HOT && HOT.ready) HOT.ready(d => boot(d)); else boot(HOT && HOT.data);
+
+/* handle for testing from the console */
+window.TLD = { get S() { return S; }, hero, T, get room() { return room; }, get busy() { return busy; }, get speech() { return speech; }, get mode() { return mode; },
+               get overlay() { return overlay; }, marge, toy, PEND, HOLDS, hotAt, activeHots, pendPos, ballFlight, FALL_T, endSpeech, enterRoom, give, renderInv };
+</script>
+</body>
+</html>

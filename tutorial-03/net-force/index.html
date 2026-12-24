@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Net Force</title>
+<meta name="claude:search" content="Net Force is a cooperative physics game about particle dynamics for a second-year mechanics course. Players clear three space missions in eight stages each (frame, free-body diagram, vector law, coordinates, components, constraints, solve, analyse), and every check with Mission Control costs oxygen. It looks like a dark navy and gold mission console with playing cards. Also a Newton's laws practice game and a free-body diagram game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{ /* One dark world: a mission console at night, with paper cards. Single column, max 720px, oxygen bar pinned on top. */
+  color-scheme:dark;
+  --space:#0A1122; --hull:#131D37; --hull2:#1B294B; --line:#2E3F6B; --ink:#EEF2FB; --dim:#A9B6D2; --gold:#EAB43C;
+  --paper:#F6F7FB; --paperink:#141B2E; --ok:#43B467; --warn:#E3B72C; --bad:#EC5B60;
+  --s1:#9A7BE0; --s2:#45A2EE; --s3:#7C8BF4; --s4:#C39865; --s5:#31BBA7; --s6:#F08550; --s7:#E6BC33; --s8:#E65C96;
+  --m1:#3BBDE4; --m2:#B8C3D6; --m3:#F68E2E;
+  --display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 var(--body);background-color:var(--space);
+  background-image:radial-gradient(circle at 20px 30px,#ffffffaa 0 1px,transparent 1.6px),radial-gradient(circle at 140px 90px,#ffffff70 0 1px,transparent 1.6px),radial-gradient(circle at 80px 190px,#ffffff66 0 1.2px,transparent 1.8px),radial-gradient(circle at 220px 150px,#ffe9b380 0 1px,transparent 1.6px);
+  background-size:260px 260px,310px 310px,230px 230px,370px 370px}
+button{font:inherit;color:inherit;cursor:pointer} p{margin:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ top bar: oxygen ============ -->
+<style>
+.top{position:sticky;top:0;z-index:5;background:#0A1122EE;border-bottom:1px solid var(--line)}
+claude-header{display:flex;align-items:center;gap:14px;max-width:720px;margin:0 auto;padding:8px 16px;min-height:48px;
+  --claude-color:var(--ink);--claude-background:transparent;--claude-font-family:var(--body)}
+.brand{font:700 20px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);white-space:nowrap}
+#rulesBtn{margin-left:auto}
+@media (max-width:520px){.ingame .brand{display:none}}
+.o2{display:flex;align-items:baseline;gap:6px}
+.o2n{font:700 30px/1 var(--display);font-variant-numeric:tabular-nums}
+.o2l,.done{font:600 13px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.done b{color:var(--gold);font-size:15px;letter-spacing:.2em}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:600 14px/1 var(--display);letter-spacing:.1em;text-transform:uppercase}
+.ghost:hover{border-color:var(--gold)}
+.track{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;align-items:end;max-width:720px;margin:0 auto;padding:0 16px 8px;height:22px}
+.track i{height:9px;border-radius:2px;background:var(--ok);transition:background .4s}
+.track i.mid{background:var(--warn)} .track i.low{background:var(--bad)}
+.track i.star{height:15px;box-shadow:0 0 0 1.5px var(--gold)} .track i.star.hit{box-shadow:0 0 0 1.5px var(--line)}
+.track i.spent{background:var(--hull2)}
+</style>
+<div class="top">
+  <claude-header id="bar">
+    <span class="brand">Net Force</span>
+    <span class="o2" id="o2wrap" hidden><span class="o2n" id="o2">30</span><span class="o2l">oxygen</span></span>
+    <span class="done" id="done" hidden></span>
+    <button class="ghost" id="rulesBtn" data-act="rules">Rules</button>
+  </claude-header>
+  <div class="track" id="track" hidden aria-hidden="true"></div>
+</div>
+
+<!-- ============ start screen ============ -->
+<style>
+.hero{padding:30px 0 6px}
+.eyebrow{font:600 14px/1.2 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+h1{font:700 clamp(68px,21vw,140px)/.84 var(--display);text-transform:uppercase;margin:.16em 0 .14em;text-wrap:balance}
+.vec{position:relative;display:inline-block;padding-top:.17em}
+.vec::before{content:"";position:absolute;left:.04em;right:.1em;top:.03em;height:.075em;background:var(--gold)}
+.vec::after{content:"";position:absolute;right:0;top:-.045em;border-left:.2em solid var(--gold);border-top:.115em solid transparent;border-bottom:.115em solid transparent}
+.lede{max-width:54ch;font-size:18px}
+.law{margin-top:14px;color:var(--gold);font-size:20px;min-height:1.6em}
+h2{font:700 26px/1.1 var(--display);letter-spacing:.04em;text-transform:uppercase;margin:0;text-wrap:balance}
+.sec{margin-top:30px}
+.method{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 18px}
+.method li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid #2E3F6B66}
+.method b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--sc);color:var(--space);font:700 16px/1 var(--display)}
+.method strong{font:600 18px/1.1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--sc)}
+.method span{color:var(--dim);font-size:14.5px}
+.setup{margin-top:30px;background:var(--hull);border:1px solid var(--line);border-radius:14px;padding:18px}
+fieldset{border:0;margin:0 0 14px;padding:0} legend{padding:0;margin-bottom:8px;font:600 14px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills label{position:relative}
+.pills input{position:absolute;opacity:0;inset:0}
+.pills span{display:block;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--space);font-size:15px}
+.pills input:checked+span{border-color:var(--gold);background:#EAB43C22;color:var(--gold);font-weight:600}
+.pills input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.btn{border:0;border-radius:10px;padding:13px 20px;font:700 19px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;background:var(--gold);color:var(--space)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.alt{background:transparent;border:1.5px solid var(--gold);color:var(--gold)}
+.btn.okb{background:var(--ok)} .btn.plain{background:var(--hull2);color:var(--ink);border:1px solid var(--line)}
+.rules{margin:26px 0 48px;border-top:1px solid var(--line);padding-top:14px}
+.rules summary,.file summary{cursor:pointer;font:600 17px/1.2 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.rulebody{max-width:65ch;color:var(--ink)} .rulebody p,.rulebody ul{margin:10px 0 0} .rulebody ul{padding-left:20px} .rulebody li{margin:4px 0}
+.rulebody h4{font:600 15px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:18px 0 0}
+</style>
+<main id="start" class="wrap">
+  <header class="hero">
+    <p class="eyebrow">PHYS 2500 · Transfer vehicle Windsor</p>
+    <h1>Net <span class="vec">Force</span></h1>
+    <p class="lede">A cooperative game of particle dynamics. Three problems have come up on board, and Mission Control only confirms a solution built one stage at a time. Every check costs oxygen.</p>
+    <p class="law" id="law" aria-label="Newton's second law: the sum of the forces equals mass times acceleration"></p>
+  </header>
+
+  <section class="sec" aria-labelledby="mh">
+    <h2 id="mh">Eight stages, always in this order</h2>
+    <ol class="method">
+      <li style="--sc:var(--s1)"><b>1</b><div><strong>Frame</strong><br><span>Is it inertial?</span></div></li>
+      <li style="--sc:var(--s2)"><b>2</b><div><strong>Diagram</strong><br><span>Free-body diagram: which forces, which way.</span></div></li>
+      <li style="--sc:var(--s3)"><b>3</b><div><strong>Vector law</strong><br><span>Newton's second law, with arrows.</span></div></li>
+      <li style="--sc:var(--s4)"><b>4</b><div><strong>Coordinates</strong><br><span>Cartesian, plane polar or spherical.</span></div></li>
+      <li style="--sc:var(--s5)"><b>5</b><div><strong>Components</strong><br><span>Project the vector law.</span></div></li>
+      <li style="--sc:var(--s6)"><b>6</b><div><strong>Constraints</strong><br><span>What restricts the motion?</span></div></li>
+      <li style="--sc:var(--s7)"><b>7</b><div><strong>Solve</strong><br><span>Get the number.</span></div></li>
+      <li style="--sc:var(--s8)"><b>8</b><div><strong>Analyse</strong><br><span>What if something changes?</span></div></li>
+    </ol>
+  </section>
+
+  <section class="setup" aria-labelledby="sh">
+    <h2 id="sh" style="margin-bottom:14px">Set up the mission</h2>
+    <fieldset>
+      <legend>Oxygen at launch</legend>
+      <div class="pills">
+        <label><input type="radio" name="oxy" id="oxy34" value="34"><span>First game · 34</span></label>
+        <label><input type="radio" name="oxy" id="oxy30" value="30" checked><span>Standard · 30</span></label>
+        <label><input type="radio" name="oxy" id="oxy26" value="26"><span>Veteran · 26</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Numbers in the missions</legend>
+      <div class="pills">
+        <label><input type="radio" name="nums" id="numsPrinted" value="printed" checked><span>As in the printed game</span></label>
+        <label><input type="radio" name="nums" id="numsNew" value="new"><span>New numbers each game</span></label>
+      </div>
+    </fieldset>
+    <div class="go">
+      <button class="btn" data-act="launch">Start the mission</button>
+      <button class="btn alt" data-act="resume" id="resumeBtn" hidden>Resume the saved game</button>
+    </div>
+  </section>
+
+  <details class="rules">
+    <summary>How to play</summary>
+    <div class="rulebody" id="rulesStatic"></div>
+  </details>
+</main>
+
+<!-- ============ game screen ============ -->
+<style>
+.crew{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.pw{background:var(--hull);border:1px solid var(--line);border-radius:8px;padding:6px 4px;display:grid;gap:3px;justify-items:center;min-width:0}
+.pw span:first-child{font:600 13.5px/1 var(--display);letter-spacing:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pw .pips{font-size:9px;letter-spacing:3px;color:var(--gold)} .pw.spent{opacity:.55}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.tab{background:var(--hull);border:1px solid var(--line);border-bottom:3px solid var(--line);border-radius:10px 10px 4px 4px;padding:8px 8px 7px;text-align:left;display:grid;gap:4px;min-width:0}
+.tab.on{border-color:var(--mc);background:var(--hull2)}
+.tk{font:700 13px/1 var(--display);letter-spacing:.14em;color:var(--mc)}
+.tt{font:600 15px/1.1 var(--display);letter-spacing:.02em}
+.dots{display:flex;gap:2px} .dots i{flex:1;height:4px;border-radius:2px;background:var(--line)} .dots i.d{background:var(--mc)}
+.mission{margin-top:14px;padding-bottom:56px}
+.mban{display:flex;justify-content:space-between;align-items:center;gap:12px;border-left:5px solid var(--mc);padding:4px 0 4px 12px}
+.mban .eyebrow{color:var(--mc)} .mban h2{font-size:clamp(24px,7vw,32px);margin-top:2px} .mban svg{flex:none;width:clamp(84px,24vw,112px);height:auto}
+.story{margin-top:10px;max-width:65ch} .story b{color:var(--gold);font-weight:600}
+.tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--bad);color:var(--space);font:700 12px/1.4 var(--display);letter-spacing:.12em;text-transform:uppercase;vertical-align:middle}
+.rail{list-style:none;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:16px 0 0;padding:0}
+.rail li{height:30px;border-radius:6px;display:grid;place-items:center;font:700 16px/1 var(--display);border:1.5px solid var(--sc);color:var(--sc)}
+.rail li.done{background:var(--sc);color:var(--space)} .rail li.now{box-shadow:0 0 0 2px var(--space),0 0 0 4px var(--sc)}
+.stage{margin-top:14px;background:var(--hull);border:1px solid var(--line);border-top:4px solid var(--sc);border-radius:4px 4px 14px 14px;padding:14px}
+.sth{display:flex;align-items:center;gap:10px}
+.sth b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sc);color:var(--space);font:700 18px/1 var(--display)}
+.sth h3{margin:0;font:700 24px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--sc)}
+.sth span{margin-left:auto;font:600 13px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.prompt{margin-top:10px;max-width:65ch}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:center;text-align:left;background:var(--space);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:52px}
+.opt .code,.fc .code{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;border:1.5px solid var(--line);font:600 14px/1 var(--mono);color:var(--dim)}
+.opt.on{border-color:var(--sc);background:color-mix(in srgb,var(--sc) 16%,var(--space))}
+.opt.on .code{background:var(--sc);border-color:var(--sc);color:var(--space)}
+.opt small{display:block;color:var(--dim);font-size:14px} .opt strong{font-weight:600}
+.eqx{overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:17px}
+.matwrap{margin-top:12px;background:var(--space);border:1.5px solid var(--line);border-radius:12px}
+.mat{display:block;width:100%;height:auto;max-height:300px}
+.mat .slot{cursor:pointer} .mat .hit{fill:transparent}
+.mat line{stroke:#6E83B5;stroke-width:2;stroke-dasharray:5 4} .mat .used line{stroke:var(--gold);stroke-width:3.5;stroke-dasharray:none}
+.mat .lab{fill:var(--hull);stroke:#6E83B5;stroke-width:1.2} .mat .used .lab{stroke:var(--gold)}
+.mat.armed .lab{stroke:var(--gold);stroke-dasharray:3 3;animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{fill:#EAB43C33}}
+.mat text{font:500 11.5px var(--body);fill:var(--ink);text-anchor:middle} .mat text.pf{fill:var(--gold);font-weight:600} .mat text.bl{fill:var(--dim);text-anchor:start}
+.mat text.ctx{fill:var(--dim);font-size:10.5px}
+.mat .body{fill:var(--ink)}
+.hint{margin-top:10px;color:var(--dim);font-size:14.5px;min-height:2.9em} .hint b{color:var(--gold)}
+.palette{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.fc{display:grid;grid-template-columns:1fr 28px;gap:6px;align-items:center;text-align:left;background:var(--space);border:1.5px solid var(--line);border-radius:9px;padding:7px 8px 7px 10px;min-height:44px;min-width:0}
+.fc .fn{font-weight:500;font-size:14.5px;line-height:1.2} .fc .where{grid-column:1/-1;color:var(--gold);font-size:12.5px;line-height:1.2}
+.fc.armed{border-color:var(--gold);border-style:dashed} .fc.placed{border-color:var(--gold);background:#EAB43C1F}
+.fc.placed .code{background:var(--gold);border-color:var(--gold);color:var(--space)}
+.ansrow{display:flex;align-items:center;gap:10px;margin-top:12px}
+.ansrow input{width:150px;background:var(--space);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--ink);font:500 20px/1 var(--mono)}
+.ansrow input:focus{border-color:var(--sc);outline:none}
+.idline{margin-top:14px;color:var(--dim);font-size:14px} .idline code,.file code{font:500 14px var(--mono);color:var(--gold)}
+.commit{margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center} .commit p{flex-basis:100%;font-size:15px}
+.file{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.file ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.file li{border-left:3px solid var(--sc);padding-left:10px} .file li strong{font:600 16px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--sc);margin-right:8px}
+.file li p{margin-top:2px;font-size:15px;max-width:65ch;color:#DCE3F3}
+.complete{margin-top:14px;border:1.5px solid var(--ok);border-radius:14px;padding:14px;background:#43B46714}
+.complete h3{margin:0;font:700 24px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}
+.katex{font-size:1.08em}
+</style>
+<main id="game" class="wrap" hidden></main>
+
+<!-- ============ cards shown over the board ============ -->
+<style>
+.veil{position:fixed;inset:0;z-index:10;background:#050912D9;overflow:auto;display:grid;place-items:center;padding:16px}
+.sheet{width:min(520px,100%);display:grid;gap:14px}
+.card{position:relative;background:var(--paper);color:var(--paperink);border-radius:14px;overflow:hidden;padding-top:10px;box-shadow:inset 0 10px 0 var(--cc,var(--gold))}
+.card header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 16px 0}
+.card header span{font:700 19px/1.1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--ch,var(--paperink))}
+.card header code{font:500 13px var(--mono);color:#4A5676;white-space:nowrap}
+.card h3{margin:6px 16px 0;font:700 28px/1.05 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.card .ctext{padding:10px 16px 18px;font-size:16.5px;line-height:1.5} .card .ctext p+p{margin-top:8px}
+.card.C{--cc:#2E8B49;--ch:#1F6B36} .card.D{--cc:#C99A06;--ch:#7A5D00} .card.E,.card.N,.card.P{--cc:#C3202B;--ch:#9E1620}
+.card.A{--cc:#1976C4;--ch:#12588F} .card.A.not{--cc:#C3202B;--ch:#9E1620}
+.cback{position:absolute;inset:0;z-index:1;display:grid;place-content:center;gap:6px;text-align:center;background:#14213D;color:var(--gold);border:3px solid var(--gold);border-radius:14px;
+  background-image:radial-gradient(circle at 30px 24px,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 110px 70px,#fff9 0 1px,transparent 1.6px);background-size:150px 110px,190px 130px;
+  animation:flipout .45s .55s ease-in forwards}
+.cback small{font:600 12px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;color:#EAB43CAA}
+.cback b{font:700 30px/1 var(--display);letter-spacing:.08em}
+@keyframes flipout{to{transform:rotateX(88deg);opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.cback{display:none}}
+.acts{display:grid;gap:8px}
+.acts .btn{width:100%;font-size:17px;padding:13px 14px;line-height:1.15}
+.panel{background:var(--hull);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h3{margin:0 0 6px;font:700 26px/1.05 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+.panel p{margin-top:8px} .panel .dimt{color:var(--dim);font-size:14.5px}
+.flist{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.rep{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums;font-size:14px}
+.rep th,.rep td{border:1px solid var(--line);padding:5px 4px;text-align:center} .rep th:first-child,.rep td:first-child{text-align:left}
+.rep th{font:600 13px/1 var(--display);letter-spacing:.06em;color:var(--dim)}
+.repwrap{overflow-x:auto}
+.copied{color:var(--ok);font-size:14px;min-height:1.4em}
+textarea.out{width:100%;height:120px;background:var(--space);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:12px var(--mono);padding:8px}
+</style>
+<div id="veil" class="veil" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+"use strict";
+/* ====================================================================
+   Net Force, online version 1. Same rules, cards and missions as the
+   print-and-play game (NetForce_v1.tex). Edit the data below to change
+   a mission; the rest of the script only draws and keeps score.
+   ==================================================================== */
+const R = String.raw;
+const KMACROS = {"\\vv":"\\vec{#1}", "\\hv":"\\hat{#1}", "\\gM":"g_{\\mathrm{M}}", "\\vg":"\\vec{g}_{\\mathrm{M}}",
+  "\\rdd":"\\ddot{\\vec{r}}", "\\Fba":"\\vec{F}_{\\text{B on A}}", "\\Fab":"\\vec{F}_{\\text{A on B}}"};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function tx(s){ try { return katex.renderToString(s, {macros:KMACROS, throwOnError:false}); } catch(e){ return "<code>"+esc(s)+"</code>"; } }
+function rich(s){ return String(s).split("$").map((p,i) => i%2 ? tx(p) : p).join(""); }   // text with $math$
+const f1 = x => x.toFixed(1), f2 = x => x.toFixed(2);
+const sum = a => a.reduce((x,y) => x+y, 0);
+
+/* ---------- the eight stages ---------- */
+const STAGES = [
+  {k:"frame",   n:"Frame",       id:"FRAME",       lead:"Navigator"},
+  {k:"fbd",     n:"Diagram",     id:"FBD",         lead:"Engineer"},
+  {k:"vector",  n:"Vector law",  id:"VECTOR",      lead:"Engineer"},
+  {k:"coords",  n:"Coordinates", id:"COORDINATES", lead:"Navigator"},
+  {k:"comps",   n:"Components",  id:"COMPONENTS",  lead:"Mathematician"},
+  {k:"cons",    n:"Constraints", id:"CONSTRAINTS", lead:"Analyst"},
+  {k:"solve",   n:"Solve",       id:"SOLVE",       lead:"Mathematician"},
+  {k:"analyse", n:"Analyse",     id:"ANALYSE",     lead:"Analyst"}];
+
+/* ---------- shared card decks ---------- */
+const FORCES = [
+  {k:"grav",  c:1,   n:"Gravity (weight)",  short:"Gravity",         real:1, d:"Attraction by a planet or a moon.", f:"Exerted by a planet or a moon, at a distance. It belongs on the diagram whenever such a body is near enough to matter."},
+  {k:"norm",  c:2,   n:"Normal reaction",   short:"Normal",          real:1, d:"Push of a surface, perpendicular to it.", f:"Exerted by the surface the body touches, and only while it touches it."},
+  {k:"tens",  c:4,   n:"Tension",           short:"Tension",         real:1, d:"Pull of a taut string or tether, along it.", f:"Exerted by the string or tether, and only while it is taut. A tether can pull; it cannot push."},
+  {k:"drag",  c:8,   n:"Drag",              short:"Drag",            real:1, d:"Resistance of air or another fluid, opposite to the velocity.", f:"Exerted by the air or fluid the body moves through. No fluid, no drag."},
+  {k:"thru",  c:16,  n:"Thrust",            short:"Thrust",          real:1, d:"Push of the exhaust on the rocket that expels it.", f:"Exerted on the rocket by the exhaust gas it expels, while the engine burns."},
+  {k:"push",  c:32,  n:"Contact push",      short:"Contact push",    real:1, d:"Push from another body while the two touch.", f:"Exerted by the other body, and only while the two are in contact."},
+  {k:"cent",  c:64,  n:"Centrifugal force", short:"Centrifugal",     real:0, d:"Pushes a circling body outward, away from the centre.", f:"No body exerts it. It is invented by people who describe the motion from a rotating frame. In an inertial frame it does not exist."},
+  {k:"moti",  c:128, n:"Force of motion",   short:"Force of motion", real:0, d:"The push or throw, carried along by the body as it moves.", f:"No body exerts it. Motion needs no force to continue (first law). A throw or a push ends when contact ends."},
+  {k:"iner",  c:256, n:"Inertial force",    short:"Inertial",        real:0, d:R`The body's resistance to being accelerated, $-m\vv{a}$.`, f:R`No body exerts it. $-m\vv{a}$ is the other side of the second law moved across the equals sign.`},
+  {k:"fric",  c:512, n:"Friction",          short:"Friction",        real:1, d:"Force of a surface, along it, opposing sliding.", f:"Exerted by the surface the body touches, along the surface."}];
+const FBY = Object.fromEntries(FORCES.map(f => [f.k, f]));
+const COORDS = [
+  {c:1, n:"Cartesian",   d:R`$(x,y,z)$ with fixed unit vectors $\hv{\imath},\hv{\jmath},\hv{k}$.`},
+  {c:2, n:"Plane polar", d:R`$(r,\theta)$ in a plane, with unit vectors $\hv{r},\hv{\theta}$ that turn with the particle.`},
+  {c:3, n:"Spherical",   d:R`$(r,\theta,\phi)$ about a centre, for motion in three dimensions.`}];
+const CONS = [
+  {c:1, n:"Free particle",  d:"Nothing restricts the motion. All coordinates are unknowns."},
+  {c:2, n:"Fixed distance", d:R`A taut string or rod: $r = L$, so $\dot r = \ddot r = 0$.`},
+  {c:3, n:"On a surface",   d:"The particle stays in contact: no motion perpendicular to the surface."}];
+const NOCARD = "Mission Control has no card for that answer, so it counts as an error. Ask what is missing, or what should not be there.";
+const OLDDATA = "That answer fits the old data. The numbers of this mission have changed: use the new ones.";
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+
+/* ---------- the three missions ---------- */
+const MIS = {
+M1: {n:1, title:"Weighing an Astronaut", place:"Deep space", unit:"kg", body:"A",
+  sets:[{mA:120,vA:0.50,vB:0.80,vB2:0.60},{mA:100,vA:0.60,vB:0.75,vB2:0.50},{mA:90,vA:0.40,vB:0.60,vB2:0.45},
+        {mA:110,vA:0.50,vB:0.55,vB2:0.44},{mA:96,vA:0.50,vB:0.60,vB2:0.80},{mA:130,vA:0.45,vB:0.65,vB2:0.90}],
+  story: p => R`The <i>Windsor</i> drifts with its engines off, far from any planet. A scale reads zero here, yet the flight surgeon needs the mass of astronaut B with all her gear. Astronaut A, whose mass with suit is known, $m_A = ${p.mA}$ kg, floats at rest in the cabin next to B. They push off each other and move apart along a straight line. After they separate, the cabin camera measures <b>${f2(p.vA)} m/s for A</b> and <b>${f2(p.vB)} m/s for B</b>.`,
+  ndText: p => `The camera was misread: B moved at <b>${f2(p.vB2)} m/s</b>, not ${f2(p.vB)}.`,
+  ndApply: p => { p.vB = p.vB2; },
+  art:`<svg viewBox="0 0 112 70" aria-hidden="true"><circle cx="44" cy="35" r="11" fill="#3BBDE4"/><text x="44" y="39.5" text-anchor="middle" font-size="12" font-weight="700" fill="#0A1122">A</text><circle cx="68" cy="35" r="9" fill="#EEF2FB"/><text x="68" y="39" text-anchor="middle" font-size="11" font-weight="700" fill="#0A1122">B</text><path d="M30 35H8m0 0l7-5m-7 5l7 5M80 35h26m0 0l-7-5m7 5l-7 5" stroke="#EAB43C" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+  matNote:"The dot is astronaut A during the push. B is on the right.",
+  matArt:`<circle cx="346" cy="125" r="10" fill="#6E83B5"/><text x="346" y="129" class="ctx" style="fill:#0A1122;font-weight:700">B</text>`,
+  slots:[{c:1,a:0,l:["towards B"]},{c:2,a:180,l:["away","from B"]},{c:4,a:90,l:["sideways"]},{c:8,a:270,l:["sideways"]}],
+  prompt:{
+    frame:"Which frame do you work in?",
+    fbd:"Put on the mat every force that acts on <b>astronaut A during the push</b>, each in its direction.",
+    vector:"Newton's second law for astronaut A, in vector form.",
+    coords:"Which coordinates fit this problem?",
+    comps:"The equations of motion of A and B during the push. Choose every card that belongs.",
+    cons:"What describes A and B after they separate?",
+    solve:R`Find $m_B$ in kg, to the nearest whole number.`,
+    analyse:R`They repeat the push twice as hard, for the same time. The ratio $v_B/v_A$…`},
+  frame:[{c:1,t:"The frame attached to astronaut A"},{c:2,t:"The frame of the cabin"}],
+  vector:[{c:1,x:R`m_A\,\rdd_A = \Fba + \Fab`},{c:2,x:R`m_A\,\rdd_A = \Fba`},{c:3,x:R`m_A\,\rdd_A = F`,note:R`$F$ is the magnitude of the push`}],
+  comps:[{c:1,x:R`m_A\,\ddot x_A = -F`},{c:2,x:R`m_B\,\ddot x_B = -F`},{c:4,x:R`m_B\,\ddot x_B = +F`},{c:8,x:R`\ddot x_A = -\,\ddot x_B`}],
+  analyse:[{c:1,t:"doubles"},{c:2,t:"stays the same"},{c:3,t:"halves"}],
+  cards:{
+    "FRAME 2":["C","The cabin drifts with its engines off, far from all masses: a free body keeps a constant velocity in it. It is inertial, and both astronauts start at rest in it."],
+    "FRAME 1":["E","During the push astronaut A accelerates, so a frame attached to her is not inertial. In it her acceleration is zero although a real force acts on her: the second law fails. Choose again."],
+    "FBD 32-2":["C","One force acts on A: the contact push from B, pointing away from B. By the third law A pushes B equally hard the other way. Nothing else, since no planet is near. Sketch the diagram in your notes."],
+    "FBD 32-1":["E","Right force, wrong direction. B pushes A <i>away</i> from B. Only a rope could pull A towards B."],
+    "FBD 33-any":["E","No weight here. The ship is far from any planet, so there is no gravity to draw. (This is not the ISS, where gravity is strong and everything falls together.)"],
+    "FBD 288-any":["E",R`$m\vv{a}$ is not a force. It is the other side of the second law: the response to the forces. Only interactions with other bodies go on the diagram.`],
+    "VECTOR 2":["C",R`$m_A\rdd_A = \Fba$. For B: $m_B\rdd_B = \Fab = -\Fba$. One vector equation per body, containing only the forces on that body.`],
+    "VECTOR 1":["E","The force of A on B acts on B, not on A. A third-law pair never appears in one free-body diagram; if it did, the sum would always vanish and nothing could accelerate."],
+    "VECTOR 3":["E","A vector cannot equal a number. Keep the arrows until you have chosen coordinates."],
+    "COORDINATES 1":["C",R`Cartesian, and one axis is enough: $x$ along the line of the push, pointing from A to B. A moves towards $-x$. Write $F(t)>0$ for the magnitude of the push.`],
+    "COORDINATES 2":["D",R`Polar coordinates on a straight line work, but the turning unit vectors have no job here. Mission Control switches you to one Cartesian axis: $x$ from A to B, with $F(t)>0$ the magnitude of the push.`],
+    "COORDINATES 3":["D",R`Three coordinates for motion along one line. Mission Control switches you to one Cartesian axis: $x$ from A to B, with $F(t)>0$ the magnitude of the push.`],
+    "COMPONENTS 5":["C",R`Projected on $x$: $m_A\ddot x_A = -F$ and $m_B\ddot x_B = +F$. Adding them gives $m_A\ddot x_A + m_B\ddot x_B = 0$ at every instant of the push.`],
+    "COMPONENTS 3":["E",R`Third law: if B pushes A with $-F$, then A pushes B with $+F$. Your two forces point the same way.`],
+    "COMPONENTS 13":["E",R`The forces are equal and opposite, not the accelerations. $\ddot x_A = -\ddot x_B$ holds only for equal masses, and the masses are what you are after.`],
+    "CONSTRAINTS 1":["C",R`No constraint: after the push each astronaut moves freely. Integrating from rest, $m_A v_A + m_B v_B = 0$ once they separate, whatever $F(t)$ was.`],
+    "CONSTRAINTS 2":["E","Nothing ties A to B. Once the push ends, the distance between them is free to grow."],
+    "ANALYSE 2":["C",R`It stays the same. Both speeds double, but $v_B/v_A = m_A/m_B$ whatever the push. That independence is what makes mass a property of the body. <b>Mission complete.</b>`],
+    "ANALYSE 1":["E","Both speeds double, so their ratio does not change. Try again."]},
+  answer: p => p.mA*p.vA/p.vB,
+  solve(p, a){
+    const mB = this.answer(p);
+    if (near(a, mB, 0.6)) return ["C", R`$m_B = m_A\,|v_A|/|v_B| = ${p.mA}\times ${f2(p.vA)}/${f2(p.vB)} = ${Math.round(mB)}$ kg. A mass measured with no scale and no gravity: this is inertial mass.`];
+    if (near(a, p.mA*p.vB/p.vA, 0.6)) return ["E", R`Ratio inverted. The faster astronaut is the lighter one: $m_B/m_A = |v_A|/|v_B|$.`];
+    return null; }},
+
+M2: {n:2, title:"Golf on the Moon", place:"The Moon", unit:"m", body:"ball",
+  sets:[{u:40,a:45,a2:30},{u:30,a:30,a2:45},{u:50,a:60,a2:45},{u:36,a:45,a2:60},{u:45,a:30,a2:45}],
+  story: p => R`In 1971 Alan Shepard hit golf balls on the Moon. Your crew repeats the shot on level ground: the ball leaves the surface at <b>$u = ${p.u}$ m/s</b>, at <b>$\alpha = ${p.a}^\circ$</b> above the horizontal. Lunar gravity is $\gM = 1.62$ m/s<sup>2</sup>. Where does the ball land?`,
+  ndText: p => `The launch angle was <b>${p.a2}°</b>, not ${p.a}°.`,
+  ndApply: p => { p.a = p.a2; },
+  art:`<svg viewBox="0 0 112 70" aria-hidden="true"><path d="M0 62C36 50 76 50 112 62V70H0z" fill="#B8C3D6"/><path d="M14 56Q56 -34 98 56" stroke="#EAB43C" stroke-width="2.2" stroke-dasharray="5 4" fill="none"/><circle cx="72" cy="20" r="3" fill="#EEF2FB"/></svg>`,
+  matNote:"The dot is the ball on the rising part of its flight, moving up and to the right.",
+  matArt:`<line x1="14" y1="240" x2="346" y2="240" style="stroke:#6E83B5;stroke-width:1.5;stroke-dasharray:none"/><text x="340" y="234" class="ctx" style="text-anchor:end">lunar surface</text>`,
+  slots:[{c:1,a:90,l:["up"]},{c:2,a:270,l:["down"]},{c:4,a:0,l:["horizontal,","forward"]},{c:8,a:40,r:104,l:["along the","velocity"]}],
+  prompt:{
+    frame:"Which frame do you work in?",
+    fbd:"Put on the mat every force that acts on <b>the ball in flight</b>, each in its direction.",
+    vector:"Newton's second law for the ball in flight, in vector form.",
+    coords:"Which coordinates fit this problem?",
+    comps:"The equations of motion of the ball in flight. Choose every card that belongs.",
+    cons:"What describes the ball in flight?",
+    solve:"Find the range in metres, rounded to the nearest 10 m.",
+    analyse:"The same swing on Earth, ignoring air. Compared with the Moon, the range is about…"},
+  frame:[{c:1,t:"The frame fixed to the lunar surface"},{c:2,t:"The frame moving with the ball"}],
+  vector:[{c:1,x:R`m\,\rdd = m\,\vg + \vv{F}_{\text{club}}`},{c:2,x:R`m\,\rdd = -\,m\,\vg`},{c:3,x:R`m\,\rdd = m\,\vg`}],
+  comps:[{c:1,x:R`m\,\ddot x = F_{\text{club}}`},{c:2,x:R`m\,\ddot x = 0`},{c:4,x:R`m\,\ddot z = -m\,\gM`},{c:8,x:R`m\,\ddot z = +m\,\gM`}],
+  analyse:[{c:1,t:"1/36"},{c:2,t:"the same"},{c:3,t:"one sixth"}],
+  cards:{
+    "FRAME 1":["C",R`Inertial enough. The Moon turns once in 27.3 days, so a point on its equator accelerates at about $10^{-5}$ m/s<sup>2</sup>, against $\gM = 1.62$ m/s<sup>2</sup>. For a flight of under a minute, ignore it.`],
+    "FRAME 2":["E","The ball accelerates all the way, so a frame riding on it is not inertial. In it the ball's acceleration is zero although gravity acts. Choose again."],
+    "FBD 1-2":["C","Only the Moon's gravity, straight down, wherever the ball is and however it moves. No air, no contact, and the club stopped acting at impact. Sketch the diagram in your notes."],
+    "FBD 9-any":["E","The Moon has no atmosphere, so there is no drag. (On Earth this card would belong.)"],
+    "FBD 129-any":["E","The club acts only while it touches the ball. In flight nothing pushes the ball forward: it keeps its horizontal velocity by inertia."],
+    "VECTOR 3":["C",R`$m\rdd = m\vg$, so $\rdd = \vg$: a constant vector. The mass cancels before any coordinates are chosen, so every ball follows the same path.`],
+    "VECTOR 1":["E","The club acts only during the impact. It fixes the initial velocity, which is an initial condition, and does not appear in the equation of the flight."],
+    "VECTOR 2":["E",R`The vector $\vg$ already points down. A minus sign appears only later, when you project onto an axis that points up.`],
+    "COORDINATES 1":["C",R`Cartesian: the force is constant in direction, so fixed axes fit. Take $x$ horizontal along the shot and $z$ vertically up, origin at the tee. Launch speed $u$ at angle $\alpha$ above $x$.`],
+    "COORDINATES 2":["D",R`In polar coordinates gravity has radial and transverse parts that change along the path, and the equations are coupled. Mission Control switches you to Cartesian: $x$ horizontal along the shot, $z$ up, origin at the tee.`],
+    "COORDINATES 3":["D",R`The flight stays in one vertical plane, and a uniform force has no centre to put the origin at. Mission Control switches you to Cartesian: $x$ horizontal along the shot, $z$ up, origin at the tee.`],
+    "COMPONENTS 6":["C",R`Projected on $x$ and $z$: $m\ddot x = 0$ and $m\ddot z = -m\gM$. Two uncoupled equations.`],
+    "COMPONENTS 5":["E",R`No horizontal force acts in flight, so $m\ddot x = 0$. The club set the initial velocity; it is not a force during the flight.`],
+    "COMPONENTS 10":["E",R`Sign. With $z$ pointing up, the $z$-component of $m\vg$ is $-m\gM$.`],
+    "CONSTRAINTS 1":["C",R`A free particle until it lands. Integrate: $x = ut\cos\alpha$, $z = ut\sin\alpha - \tfrac12 \gM t^2$. Landing is the condition $z = 0$, not a constraint on the flight.`],
+    "CONSTRAINTS 3":["E","The ball touches the surface only at launch and at landing. In flight nothing restricts it."],
+    "ANALYSE 3":["C",R`One sixth. $R \propto 1/g$ and $\gM \approx g/6$: the time of flight drops six-fold while the horizontal speed is unchanged. <b>Mission complete.</b>`],
+    "ANALYSE 1":["E",R`The range goes as $1/g$, not $1/g^2$: only the time of flight changes, the horizontal speed does not. Try again.`]},
+  answer: p => p.u*p.u*Math.sin(2*p.a*Math.PI/180)/1.62,
+  solve(p, a){
+    const Rm = this.answer(p), t = 2*p.u*Math.sin(p.a*Math.PI/180)/1.62;
+    const top = p.a === 45 ? `${p.u*p.u}` : R`${p.u*p.u}\,\sin ${2*p.a}^\circ`;
+    if (near(a, Rm, 6)) return ["C", R`$R = u^2\sin 2\alpha/\gM = ${top}/1.62 \approx ${Math.round(Rm/10)*10}$ m, after about ${Math.round(t)} s in flight.`];
+    if (near(a, Rm*1.62/9.81, 6)) return ["E", R`That is the range with Earth's $g$. On the Moon $\gM = 1.62$ m/s<sup>2</sup>.`];
+    if (near(a, Rm/2, 6)) return ["E", R`Half the range. Did you stop at the top of the path, or lose the 2 in $\sin 2\alpha = 2\sin\alpha\cos\alpha$?`];
+    return null; }},
+
+M3: {n:3, title:"Tool on a Tether", place:"Deep space", unit:"N", body:"tool",
+  sets:[{m:2.0,L:1.5,P:2.0,L2:1.0},{m:1.5,L:1.2,P:1.5,L2:0.8},{m:3.0,L:2.0,P:3.0,L2:1.5},{m:2.5,L:1.0,P:1.0,L2:0.6},{m:4.0,L:1.5,P:2.5,L2:1.0}],
+  story: p => R`Deep space again, engines off. A tool of mass $m = ${f1(p.m)}$ kg is tied to a handrail of the (much heavier) ship by a tether of length <b>$L = ${f1(p.L)}$ m</b> and circles the handrail <b>once every ${f1(p.P)} s</b>. The tether is rated for 50 N: will it hold?`,
+  ndText: p => `The tether was shortened to <b>${f1(p.L2)} m</b>; same period.`,
+  ndApply: p => { p.L = p.L2; },
+  art:`<svg viewBox="0 0 112 70" aria-hidden="true"><circle cx="56" cy="35" r="27" stroke="#EEF2FB" stroke-width="1.3" stroke-dasharray="4 4" fill="none"/><rect x="52" y="31" width="8" height="8" fill="#B8C3D6"/><path d="M56 35L79 21" stroke="#EAB43C" stroke-width="2.2"/><circle cx="79" cy="21" r="4.5" fill="#F68E2E"/><path d="M79 21L68 3m0 0l0 8m0-8l7 3" stroke="#F68E2E" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
+  matNote:"The dot is the tool. The handrail is on the left and the tool is moving up the page.",
+  matArt:`<rect x="4" y="117" width="14" height="16" fill="#6E83B5"/>`,
+  slots:[{c:1,a:180,l:["towards","the handrail"]},{c:2,a:0,l:["away from","the handrail"]},{c:4,a:90,l:["along the velocity"]},{c:8,a:270,l:["against the velocity"]}],
+  prompt:{
+    frame:"Which frame do you work in?",
+    fbd:"Put on the mat every force that acts on <b>the tool</b>, each in its direction.",
+    vector:"Newton's second law for the tool, in vector form.",
+    coords:"Which coordinates fit this problem?",
+    comps:"The equations of motion of the tool. Choose every card that belongs.",
+    cons:"What describes the tool?",
+    solve:"Find the tension in newtons, to the nearest whole number.",
+    analyse:"The tether is cut. Seen from the ship, the tool…"},
+  frame:[{c:1,t:"The frame that rotates with the tether (the tool is at rest in it)"},{c:2,t:"The frame of the ship, which does not rotate"}],
+  vector:[{c:1,x:R`m\,\rdd = \vv{0}`,note:"the speed is constant"},{c:2,x:R`m\,\rdd = \vv{T}`,note:R`$\vv{T}$ is the tension on the tool`},{c:3,x:R`m\,\rdd = \vv{T} + \vv{F}_{\text{centrifugal}}`}],
+  comps:[{c:1,x:R`m(\ddot r - r\dot\theta^{2}) = -T`,note:"radial"},{c:2,x:R`m(\ddot r - r\dot\theta^{2}) = +T`,note:"radial"},{c:4,x:R`m(r\ddot\theta + 2\dot r\dot\theta) = 0`,note:"transverse"},{c:8,x:R`m\,\ddot r = -T`,note:"radial"}],
+  analyse:[{c:1,t:"moves in a straight line along the tangent"},{c:2,t:"flies straight outward along the radius"},{c:3,t:"spirals outward"}],
+  cards:{
+    "FRAME 2":["C","The ship drifts without rotating, engines off: inertial. In it the tool moves on a circle, so it accelerates, so a force must act on it."],
+    "FRAME 1":["E","In the rotating frame the tool is at rest although the tether pulls on it: the second law fails there. This is where “centrifugal force” comes from. Stay in an inertial frame."],
+    "FBD 4-1":["C","Only the tension, pulling the tool towards the handrail. It is the whole net force, and it is what bends the path. Sketch the diagram in your notes."],
+    "FBD 4-2":["E","Right force, wrong direction. A tether can only pull: the tension on the tool points along the tether, towards the handrail."],
+    "FBD 68-any":["E","No body exerts a centrifugal force on the tool. In an inertial frame the tool is not in equilibrium: the unbalanced tension is what makes it circle."],
+    "FBD 132-any":["E","Nothing pushes the tool along its path. It keeps moving by inertia; the tension only turns its velocity."],
+    "VECTOR 2":["C",R`$m\rdd = \vv{T}$. The net force is not zero, so the tool accelerates although its speed is constant: its velocity keeps changing direction.`],
+    "VECTOR 1":["E",R`Constant speed is not constant velocity. On a circle the velocity turns all the time, so $\rdd \neq \vv{0}$ and a net force is needed.`],
+    "VECTOR 3":["E","No body exerts a centrifugal force, so it has no place in the second law written in an inertial frame."],
+    "COORDINATES 2":["C",R`Plane polar, centred on the handrail: the force lies along $\hv{r}$ and the path is $r = $ constant. Write $\vv{T} = -T\,\hv{r}$ with $T>0$.`],
+    "COORDINATES 1":["D",R`Cartesian works, but both components of $\vv{T}$ change in time and the tether becomes $x^2+y^2=L^2$. Mission Control switches you to plane polar, centred on the handrail, with $\vv{T} = -T\,\hv{r}$, $T>0$.`],
+    "COORDINATES 3":["D",R`The motion stays in one plane, so the third coordinate does nothing. Mission Control switches you to plane polar, centred on the handrail, with $\vv{T} = -T\,\hv{r}$, $T>0$.`],
+    "COMPONENTS 5":["C",R`Projected on $\hv{r}$: $m(\ddot r - r\dot\theta^2) = -T$. On $\hv{\theta}$: $m(r\ddot\theta + 2\dot r\dot\theta) = 0$.`],
+    "COMPONENTS 6":["E",R`The tension pulls inward, along $-\hv{r}$, so the radial force is $-T$.`],
+    "COMPONENTS 12":["E",R`In polar coordinates the radial acceleration is $\ddot r - r\dot\theta^2$, not $\ddot r$ alone.`],
+    "CONSTRAINTS 2":["C",R`Taut tether: $r = L$, so $\dot r = \ddot r = 0$. Then $\ddot\theta = 0$ (steady rotation, $\dot\theta = \omega$) and $T = mL\omega^2$. The constraint fixes the path; the equation gives the force.`],
+    "CONSTRAINTS 1":["E",R`Without a constraint $r(t)$ is unknown, and so is $T$: two equations, three unknowns. The tether is taut. Use that.`],
+    "ANALYSE 1":["C",R`A straight line along the tangent, at the constant speed $L\omega$: no force, no acceleration (first law). <b>Mission complete.</b>`],
+    "ANALYSE 2":["E","Nothing pushes it outward. With the tension gone no force acts, and the velocity, which is tangential, stays as it is."]},
+  answer: p => p.m*p.L*Math.pow(2*Math.PI/p.P, 2),
+  solve(p, a){
+    const w = 2*Math.PI/p.P, T = this.answer(p);
+    if (near(a, T, 0.6)) return ["C", R`$\omega = 2\pi/${f1(p.P)} = ${f2(w)}$ rad/s, and $T = mL\omega^2 = ${f1(p.m)}\times ${f1(p.L)}\times ${f2(w*w)} \approx ${Math.round(T)}$ N. ` + (T <= 50 ? "The tether holds." : "That is more than its 50 N rating: the tether snaps.")];
+    if (near(a, p.m*p.L/(p.P*p.P), 0.6)) return ["E", R`$\omega$ must be in rad/s: $\omega = 2\pi/\text{period}$, not $1/\text{period}$.`];
+    return null; }}
+};
+const MKEYS = ["M1","M2","M3"];
+
+/* ---------- the board's deck and the crew ---------- */
+const PERT = {
+  leak:{n:"Oxygen leak",    t:() => "A seal fails. Lose 2 oxygen."},
+  micro:{n:"Micrometeoroid", t:() => "A small puncture. Lose 1 oxygen."},
+  pod:{n:"Resupply pod",    t:() => "A cargo pod docks. Gain 2 oxygen."},
+  flare:{n:"Comms blackout", t:() => "Solar flare. At the next stage only the stage lead may speak, until the Mission Control card is shown. (Playing alone? Then it is already quiet.)"},
+  nd1:{n:"New data: Mission 1", m:"M1"}, nd2:{n:"New data: Mission 2", m:"M2"}, nd3:{n:"New data: Mission 3", m:"M3"}};
+const POW = {
+  nav:{n:"Navigator",     max:1, leads:"Frame, Coordinates",   t:"<i>Course correction.</i> Once per game: discard a perturbation card as it is drawn, or pay nothing extra for a detour. The button appears on the card when either happens."},
+  eng:{n:"Engineer",      max:2, leads:"Diagram, Vector law",  t:"<i>Who exerts it?</i> Twice per game, before a commit: open the agent file of one force card. It says which body exerts that force, or that none does. No oxygen used."},
+  math:{n:"Mathematician", max:1, leads:"Components, Solve",   t:"<i>Check the arithmetic.</i> Once per game: an error at a Components or Solve stage costs no extra oxygen. The button appears on the error card."},
+  ana:{n:"Analyst",       max:1, leads:"Constraints, Analyse", t:"<i>Second opinion.</i> Once per game, after any error: the next check of that same stage uses no oxygen. The button appears on the error card."}};
+const STARS = [25,20,15,10,5];
+const RULES = `
+<p>You are the crew of the transfer vehicle <i>Windsor</i>. You win or lose together.</p>
+<h4>A turn</h4>
+<ul>
+<li>Pick any mission and work on its current stage. Stages go in order; you may switch missions between checks.</li>
+<li>Choose your answer, then commit. Go or no-go? <b>Every check uses 1 oxygen.</b></li>
+<li><b>Stage cleared:</b> on to the next stage.</li>
+<li><b>Detour:</b> your choice works but costs effort. The stage is cleared and you lose 1 extra oxygen.</li>
+<li><b>Error</b>, or no card for your answer: you lose 1 extra oxygen and stay on the stage.</li>
+</ul>
+<h4>The board plays</h4>
+<ul>
+<li>The tall gold-edged marks on the oxygen bar are at 25, 20, 15, 10 and 5. The first time you reach each one, the board plays a perturbation card.</li>
+<li>A <b>New data</b> card changes a mission's numbers. If its Solve stage was already cleared, the mission goes back to Solve.</li>
+</ul>
+<h4>Winning</h4>
+<ul>
+<li>Complete <b>two</b> missions to win. The third is the bonus.</li>
+<li>At 0 oxygen the game ends. With fewer than two missions complete, the crew loses.</li>
+</ul>
+<h4>The crew</h4>
+<ul>
+<li><b>Navigator</b> leads Frame and Coordinates. Once: discard a perturbation card, or cancel the cost of a detour.</li>
+<li><b>Engineer</b> leads Diagram and Vector law. Twice: open the agent file of a force card.</li>
+<li><b>Mathematician</b> leads Components and Solve. Once: an error at those stages costs no extra oxygen.</li>
+<li><b>Analyst</b> leads Constraints and Analyse. Once, after an error: the next check of that stage is free.</li>
+<li>Playing as a crew of three or four? Share the roles as in the printed game and pass the device: the Commander taps.</li>
+</ul>
+<h4>House rules of physics</h4>
+<ul><li>All work is done in an inertial frame.</li><li>A force goes on the diagram only if you can name the body that exerts it. Some force cards do not describe forces at all.</li></ul>`;
+
+/* ====================================================================
+   State: one plain JSON object, so a reload can put it back.
+   ==================================================================== */
+let S = null;
+const SAVE_KEY = "netforce.v1.game";
+const $ = s => document.querySelector(s);
+const cur = () => S.m[S.cur];
+const doneCount = () => MKEYS.filter(k => S.m[k].stage >= 8).length;
+const selKey = (k, si) => k + ":" + si;
+
+function shuffle(a){ for (let i = a.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function newGame(oxy, random){
+  const m = {};
+  for (const k of MKEYS){
+    const sets = MIS[k].sets, p = random ? sets[1 + Math.floor(Math.random()*(sets.length-1))] : sets[0];
+    m[k] = {stage:0, ret:null, nd:false, p:{...p}, old:null, errs:[0,0,0,0,0,0,0,0], seen:[0,0,0,0,0,0,0,0], trail:[]};
+  }
+  S = {v:1, oxy, start:oxy, random, stars:[], queue:0, deck:shuffle(Object.keys(PERT)), drawn:[], m,
+       pow:{nav:1,eng:2,math:1,ana:1}, used:[], free:null, cur:"M1", sel:{}, armF:null, arm:false,
+       log:[], checks:0, won:false, over:null, modal:null};
+}
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e){} }
+function loadSaved(){ try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 1 && !s.over ? s : null; } catch(e){ return null; } }
+function clearSaved(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
+
+/* oxygen: spending it may reach a starred mark, which queues a perturbation card */
+function spend(n){
+  for (let i = 0; i < n && S.oxy > 0; i++){
+    S.oxy--;
+    if (STARS.includes(S.oxy) && !S.stars.includes(S.oxy)){ S.stars.push(S.oxy); S.queue++; }
+  }
+}
+
+/* ---------- reading the crew's answer for a stage ---------- */
+function answerOf(k, si){
+  const st = STAGES[si], sel = S.sel[selKey(k, si)];
+  if (st.k === "fbd"){
+    const a = sel || [];
+    if (!a.length) return null;
+    const fs = sum(a.map(q => FBY[q.f].c)), ss = sum(a.map(q => q.s));
+    return {idn: fs + "-" + ss, fs};
+  }
+  if (st.k === "comps"){ return sel && sel.length ? {idn: String(sum(sel))} : null; }
+  if (st.k === "solve"){
+    const t = (sel || "").trim().replace(",", "."), v = Number(t);
+    return t !== "" && isFinite(v) ? {idn: t, v} : null;
+  }
+  return sel != null ? {idn: String(sel)} : null;
+}
+function evaluate(k, si){
+  const M = MIS[k], m = S.m[k], st = STAGES[si], a = answerOf(k, si);
+  const id = `${k} ${st.id} ${a.idn}`;
+  let card = null;
+  if (st.k === "solve"){
+    card = M.solve(m.p, a.v);
+    if (!card && m.old && near(a.v, M.answer(m.old), k === "M2" ? 6 : 0.6)) card = ["E", OLDDATA];
+  } else {
+    card = M.cards[`${st.id} ${a.idn}`] || (st.k === "fbd" ? M.cards[`${st.id} ${a.fs}-any`] : null);
+  }
+  return card ? {id, type:card[0], text:card[1]} : {id, type:"N", text:NOCARD};
+}
+
+/* ---------- the turn ---------- */
+function commit(){
+  const k = S.cur, m = cur(), si = m.stage;
+  if (S.over || si >= 8 || !answerOf(k, si)) return;
+  const res = evaluate(k, si);
+  const free = S.free === selKey(k, si);
+  if (free) S.free = null; else spend(1);
+  S.checks++; m.seen[si] = 1;
+  S.log.push(`${res.id} ${res.type}`);
+  S.arm = false; S.armF = null;
+  S.modal = {k:"result", m:k, si, id:res.id, type:res.type, text:res.text};
+  render();
+}
+function resolveResult(choice){
+  const r = S.modal, m = S.m[r.m];
+  if (r.type === "C"){ advance(r); }
+  else if (r.type === "D"){
+    m.errs[r.si]++;
+    if (choice === "nav" && S.pow.nav > 0){ S.pow.nav--; S.used.push("Navigator (detour)"); } else spend(1);
+    advance(r);
+  } else {
+    m.errs[r.si]++;
+    if (choice === "math" && S.pow.math > 0){ S.pow.math--; S.used.push("Mathematician"); } else spend(1);
+    if (choice === "ana" && S.pow.ana > 0){ S.pow.ana--; S.used.push("Analyst"); S.free = selKey(r.m, r.si); }
+  }
+  S.modal = null; flow();
+}
+function advance(r){
+  const m = S.m[r.m];
+  m.trail[r.si] = {id:r.id, text:r.text};
+  delete S.sel[selKey(r.m, r.si)];
+  if (r.si === 6 && m.ret != null){ m.stage = m.ret; m.ret = null; } else m.stage = r.si + 1;
+}
+function applyPert(id){
+  if (id === "leak") spend(2);
+  else if (id === "micro") spend(1);
+  else if (id === "pod") S.oxy += 2;
+  else if (PERT[id].m){
+    const k = PERT[id].m, m = S.m[k];
+    m.old = {...m.p}; MIS[k].ndApply(m.p); m.nd = true;
+    delete S.sel[selKey(k, 6)];
+    if (m.stage > 6){ m.ret = m.stage; m.stage = 6; }
+  }
+}
+function resolvePert(choice){
+  const id = S.modal.id;
+  if (choice === "nav" && S.pow.nav > 0){ S.pow.nav--; S.used.push("Navigator (discarded " + PERT[id].n + ")"); }
+  else applyPert(id);
+  S.modal = null; flow();
+}
+/* after every card: does the board play, is the game over, has the crew just won? */
+function flow(){
+  if (!S.modal){
+    if (S.queue > 0 && S.deck.length){ S.queue--; const id = S.deck.shift(); S.drawn.push(id); S.modal = {k:"pert", id}; }
+    else {
+      S.queue = 0;
+      const d = doneCount();
+      if (d === 3){ S.over = "all"; S.modal = {k:"end"}; }
+      else if (S.oxy <= 0){ S.over = (S.won || d >= 2) ? "win" : "lose"; S.modal = {k:"end"}; }
+      else if (d >= 2 && !S.won){ S.won = true; S.modal = {k:"win"}; }
+    }
+  }
+  if (S.over) clearSaved(); else save();
+  render();
+}
+
+/* ====================================================================
+   Drawing
+   ==================================================================== */
+function render(){
+  const inGame = !!S;
+  $("#start").hidden = inGame; $("#game").hidden = !inGame;
+  document.body.classList.toggle("ingame", inGame);
+  $("#o2wrap").hidden = $("#done").hidden = $("#track").hidden = !inGame;
+  if (inGame){
+    $("#o2").textContent = S.oxy;
+    const d = doneCount();
+    $("#done").innerHTML = `<b>${"●".repeat(d)}${"○".repeat(3-d)}</b>`;
+    $("#done").setAttribute("aria-label", `${d} of 3 missions complete`);
+    const n = Math.max(S.start, S.oxy); let t = "";
+    for (let v = 1; v <= n; v++){
+      const star = STARS.includes(v);
+      t += `<i class="${v > S.oxy ? "spent" : v < 10 ? "low" : v < 20 ? "mid" : ""}${star ? " star" + (S.stars.includes(v) ? " hit" : "") : ""}"></i>`;
+    }
+    $("#track").innerHTML = t;
+    $("#game").innerHTML = crewHTML() + tabsHTML() + missionHTML();
+  } else {
+    $("#resumeBtn").hidden = !loadSaved();
+  }
+  renderModal();
+}
+function crewHTML(){
+  return `<div class="crew" aria-label="Crew powers">` + Object.keys(POW).map(k =>
+    `<button class="pw${S.pow[k] ? "" : " spent"}" data-act="power" data-k="${k}" aria-label="${POW[k].n}: ${S.pow[k]} use${S.pow[k] === 1 ? "" : "s"} left">
+      <span>${POW[k].n}</span><span class="pips">${"●".repeat(S.pow[k])}${"○".repeat(POW[k].max - S.pow[k])}</span></button>`).join("") + `</div>`;
+}
+function stageDone(m, i){ return i < m.stage || (m.ret != null && i < m.ret && i !== 6); }
+function tabsHTML(){
+  return `<nav class="tabs" aria-label="Missions">` + MKEYS.map(k => {
+    const m = S.m[k];
+    return `<button class="tab${S.cur === k ? " on" : ""}" data-act="tab" data-k="${k}" style="--mc:var(--m${MIS[k].n})" aria-pressed="${S.cur === k}">
+      <span class="tk">${k}${m.stage >= 8 ? " ✓" : ""}</span><span class="tt">${MIS[k].title}</span>
+      <span class="dots">${STAGES.map((_, i) => `<i class="${stageDone(m, i) ? "d" : ""}"></i>`).join("")}</span></button>`;
+  }).join("") + `</nav>`;
+}
+function missionHTML(){
+  const k = S.cur, M = MIS[k], m = cur();
+  let h = `<section class="mission" style="--mc:var(--m${M.n})">
+    <header class="mban"><div><p class="eyebrow">Mission ${M.n} · ${M.place}</p><h2>${M.title}</h2></div>${M.art}</header>
+    <p class="story">${rich(M.story(m.p))}${m.nd ? `<span class="tag">New data</span>` : ""}</p>
+    <ol class="rail" aria-label="Stages">${STAGES.map((st, i) =>
+      `<li class="${stageDone(m, i) ? "done" : ""}${i === m.stage ? " now" : ""}" style="--sc:var(--s${i+1})" title="${st.n}">${stageDone(m, i) ? "✓" : i+1}</li>`).join("")}</ol>`;
+  h += m.stage >= 8
+    ? `<div class="complete"><h3>Mission complete</h3><p style="margin-top:6px">All eight stages cleared. The full solution is in the mission file below.</p></div>`
+    : stageHTML(k, M, m, m.stage);
+  const n = m.trail.filter(Boolean).length;
+  if (n) h += `<details class="file" open><summary>Mission file · ${n} of 8 cleared</summary><ol>` +
+    m.trail.map((t, i) => t ? `<li style="--sc:var(--s${i+1})"><strong>${STAGES[i].n}</strong><code>${esc(t.id)}</code><p>${rich(t.text)}</p></li>` : "").join("") + `</ol></details>`;
+  return h + `</section>`;
+}
+function optHTML(o, on, inner){
+  return `<button class="opt${on ? " on" : ""}" data-act="pick" data-c="${o.c}" aria-pressed="${on}"><span class="code">${o.c}</span><span>${inner}</span></button>`;
+}
+function stageHTML(k, M, m, si){
+  const st = STAGES[si], key = selKey(k, si), sel = S.sel[key];
+  let w = "";
+  if (st.k === "frame" || st.k === "analyse") w = `<div class="opts">` + M[st.k].map(o => optHTML(o, sel === o.c, esc(o.t))).join("") + `</div>`;
+  else if (st.k === "coords" || st.k === "cons") w = `<div class="opts">` + (st.k === "coords" ? COORDS : CONS).map(o => optHTML(o, sel === o.c, `<strong>${o.n}</strong><small>${rich(o.d)}</small>`)).join("") + `</div>`;
+  else if (st.k === "vector") w = `<div class="opts">` + M.vector.map(o => optHTML(o, sel === o.c, `<div class="eqx">${tx(o.x)}</div>${o.note ? `<small>${rich(o.note)}</small>` : ""}`)).join("") + `</div>`;
+  else if (st.k === "comps") w = `<div class="opts">` + M.comps.map(o => optHTML(o, (sel || []).includes(o.c), `<div class="eqx">${tx(o.x)}</div>${o.note ? `<small>${o.note}</small>` : ""}`)).join("") + `</div>`;
+  else if (st.k === "fbd"){
+    const placed = sel || [], armed = S.armF;
+    w = `<div class="matwrap">${matSVG(M, placed, armed)}</div>
+      <p class="hint">${armed ? `Now tap a direction on the mat for <b>${FBY[armed].n}</b>. ${rich(FBY[armed].d)}` : `${M.matNote} Tap a force card, then tap its direction on the mat. Tap a placed card to take it back.`}</p>
+      <div class="palette">` + FORCES.map(f => {
+        const pl = placed.find(q => q.f === f.k), sl = pl && M.slots.find(s => s.c === pl.s);
+        return `<button class="fc${pl ? " placed" : ""}${armed === f.k ? " armed" : ""}" data-act="force" data-k="${f.k}" aria-pressed="${!!pl}"><span class="fn">${f.n}</span><span class="code">${f.c}</span>${pl ? `<span class="where">→ ${sl.l.join(" ")}</span>` : ""}</button>`;
+      }).join("") + `</div>`;
+  }
+  else if (st.k === "solve") w = `<div class="ansrow"><input id="ans" inputmode="decimal" autocomplete="off" aria-label="Your answer in ${M.unit}" value="${esc(sel || "")}"><span>${M.unit}</span></div>`;
+  const a = answerOf(k, si), free = S.free === key;
+  const idTxt = a ? `${k} ${st.id} ${a.idn}` : `${k} ${st.id} …`;
+  let c;
+  if (S.over) c = `<p>The game is over.</p><button class="btn" data-act="report">See the report</button>`;
+  else if (S.arm && a) c = `<p>Go or no-go? ${free ? "This check is free (Analyst)." : "This check uses 1 oxygen."}</p><button class="btn okb" data-act="go">Go</button><button class="btn plain" data-act="nogo">No-go</button>`;
+  else c = `<button class="btn" id="commitBtn" data-act="arm"${a ? "" : " disabled"}>Commit this answer</button>`;
+  return `<section class="stage" style="--sc:var(--s${si+1})" aria-label="Stage ${si+1}: ${st.n}">
+    <div class="sth"><b>${si+1}</b><h3>${st.n}</h3><span>Lead: ${st.lead}</span></div>
+    <p class="prompt">${rich(M.prompt[st.k])}${m.ret != null ? ` <span class="tag">Solve again</span>` : ""}</p>${w}
+    <p class="idline">Mission Control card <code id="idp">${esc(idTxt)}</code></p>
+    <div class="commit">${c}</div></section>`;
+}
+/* the free-body diagram mat: a dot and four direction slots */
+function matSVG(M, placed, armed){
+  const cx = 180, cy = 125;
+  let h = `<svg class="mat${armed ? " armed" : ""}" viewBox="0 0 360 250" role="group" aria-label="Free-body diagram mat">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6E83B5"/></marker>
+    <marker id="ahOn" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#EAB43C"/></marker></defs>${M.matArt}`;
+  for (const sl of M.slots){
+    const t = sl.a*Math.PI/180, dx = Math.cos(t), dy = -Math.sin(t);
+    const here = placed.filter(q => q.s === sl.c);
+    const lines = [...sl.l, ...here.map(q => FBY[q.f].short)];
+    const rl = sl.r || (sl.a === 90 || sl.a === 270 ? 86 : 112);
+    const w = Math.max(...lines.map(s => s.length))*6.5 + 16, hh = lines.length*14 + 10;
+    const lx = cx + dx*rl, ly = cy + dy*rl, x1 = cx + dx*18, y1 = cy + dy*18, x2 = cx + dx*56, y2 = cy + dy*56;
+    const bx = Math.min(x1, lx - w/2) - 6, by = Math.min(y1, ly - hh/2) - 6;
+    const bw = Math.max(x1, lx + w/2) + 6 - bx, bh = Math.max(y1, ly + hh/2) + 6 - by;
+    h += `<g class="slot${here.length ? " used" : ""}" data-act="slot" data-c="${sl.c}" tabindex="0" role="button" aria-label="Direction ${sl.l.join(" ")}${here.length ? ", holds " + here.map(q => FBY[q.f].n).join(" and ") : ""}">
+      <rect class="hit" x="${bx}" y="${by}" width="${bw}" height="${bh}"/>
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#${here.length ? "ahOn" : "ah"})"/>
+      <rect class="lab" x="${lx - w/2}" y="${ly - hh/2}" width="${w}" height="${hh}" rx="5"/>` +
+      lines.map((s, i) => `<text x="${lx}" y="${ly - hh/2 + 16 + i*14}"${i >= sl.l.length ? ` class="pf"` : ""}>${esc(s)}</text>`).join("") + `</g>`;
+  }
+  return h + `<circle class="body" cx="${cx}" cy="${cy}" r="9"/><text class="bl" x="${cx + 11}" y="${cy + 24}">${M.body}</text></svg>`;
+}
+
+/* ---------- cards over the board ---------- */
+function btn(act, label, cls, extra){ return `<button class="btn ${cls || ""}" data-act="${act}"${extra || ""}>${label}</button>`; }
+function renderModal(){
+  const v = $("#veil"), mo = S && S.modal ? S.modal : UI;
+  if (!mo){ v.hidden = true; v.innerHTML = ""; return; }
+  let h = "";
+  if (mo.k === "result"){
+    const title = {C:"Stage cleared", D:"Detour: cleared, 1 extra oxygen", E:"Error: 1 extra oxygen", N:"No such card: 1 extra oxygen"}[mo.type];
+    let acts;
+    if (mo.type === "C") acts = btn("res", "Continue", "", ` data-c="ok"`);
+    else if (mo.type === "D") acts = btn("res", "Accept: lose 1 oxygen", "", ` data-c="accept"`) + (S.pow.nav ? btn("res", "Navigator: pay nothing", "alt", ` data-c="nav"`) : "");
+    else acts = btn("res", "Accept: lose 1 oxygen", "", ` data-c="accept"`) +
+      ((mo.si === 4 || mo.si === 6) && S.pow.math ? btn("res", "Mathematician: no extra loss", "alt", ` data-c="math"`) : "") +
+      (S.pow.ana ? btn("res", "Analyst: lose 1 now, next check here is free", "alt", ` data-c="ana"`) : "");
+    h = `<div class="card ${mo.type}" role="status"><div class="cback" aria-hidden="true"><small>Mission Control</small><b>${esc(mo.id)}</b></div>
+      <header><span id="mt">${title}</span><code>${esc(mo.id)}</code></header><div class="ctext">${rich(mo.text)}</div></div><div class="acts">${acts}</div>`;
+  } else if (mo.k === "pert"){
+    const P = PERT[mo.id], text = P.m ? MIS[P.m].ndText(S.m[P.m].p) + " If its Solve stage was cleared, the mission goes back to Solve." : P.t();
+    h = `<div class="card P"><header><span id="mt">The board plays</span><code>perturbation</code></header><h3>${P.n}</h3><div class="ctext">${text}</div></div>
+      <div class="acts">${btn("pert", "OK", "", ` data-c="ok"`)}${S.pow.nav ? btn("pert", "Navigator: discard this card", "alt", ` data-c="nav"`) : ""}</div>`;
+  } else if (mo.k === "power"){
+    const P = POW[mo.p], left = S.pow[mo.p];
+    h = `<div class="panel"><h3 id="mt">${P.n}</h3><p class="dimt">Leads: ${P.leads} · ${left} of ${P.max} use${P.max === 1 ? "" : "s"} left</p><p>${P.t}</p></div>
+      <div class="acts">${mo.p === "eng" && left && !S.over ? btn("agentpick", "Open an agent file") : ""}${btn("close", "Close", "plain")}</div>`;
+  } else if (mo.k === "agentpick"){
+    h = `<div class="panel"><h3 id="mt">Whose file?</h3><p class="dimt">Choosing a force uses one of the Engineer's ${S.pow.eng} remaining looks.</p>
+      <div class="flist">${FORCES.map(f => `<button class="fc" data-act="agent" data-k="${f.k}"><span class="fn">${f.n}</span><span class="code">${f.c}</span></button>`).join("")}</div></div>
+      <div class="acts">${btn("close", "Cancel", "plain")}</div>`;
+  } else if (mo.k === "agent"){
+    const f = FBY[mo.f];
+    h = `<div class="card A${f.real ? "" : " not"}"><header><span id="mt">${f.real ? "Real force" : "Not a force"}</span><code>agent file</code></header><h3>${f.n}</h3><div class="ctext">${rich(f.f)}</div></div>
+      <div class="acts">${btn("close", "Close")}</div>`;
+  } else if (mo.k === "rules"){
+    h = `<div class="panel"><h3 id="mt">How to play</h3><div class="rulebody">${RULES}</div></div>
+      <div class="acts">${btn("close", "Close")}${S ? btn("quit", "Abandon this game", "plain") : ""}</div>`;
+  } else if (mo.k === "win"){
+    h = `<div class="panel"><h3 id="mt">Two missions complete. You win.</h3><p>Oxygen left: <b>${S.oxy}</b>. The third mission is the bonus: play on, or stop here.</p></div>
+      <div class="acts">${btn("playon", "Play on for the bonus")}${btn("endnow", "End the game and see the report", "plain")}</div>`;
+  } else if (mo.k === "end"){
+    const d = doneCount();
+    const title = S.over === "all" ? "All three missions complete" : S.over === "win" ? "Game over: the crew wins" : "Out of oxygen";
+    const line = S.over === "lose" ? `The crew completed ${d} of the 2 missions it needed.` : `Score: ${d} of 3 missions.`;
+    h = `<div class="panel"><h3 id="mt">${title}</h3><p>${line} Oxygen left: <b>${S.oxy}</b> of ${S.start}. Checks made: <b>${S.checks}</b>.</p>
+      <div class="repwrap"><table class="rep"><thead><tr><th>Errors and detours</th>${STAGES.map((_, i) => `<th title="${STAGES[i].n}">${i+1}</th>`).join("")}</tr></thead><tbody>` +
+      MKEYS.map(k => `<tr><td>${k}${S.m[k].stage >= 8 ? " ✓" : ""}</td>${S.m[k].errs.map((e, i) => `<td>${S.m[k].seen[i] ? e : "·"}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>
+      <p class="dimt">The board played: ${S.drawn.length ? S.drawn.map(id => PERT[id].n).join(", ") : "nothing"}.<br>Powers used: ${S.used.length ? S.used.join(", ") : "none"}.</p>
+      <p class="copied" id="copied" role="status"></p></div>
+      <div class="acts">${btn("copy", "Copy the report")}${btn("again", "New game", "alt")}${btn("close", "Back to the board", "plain")}</div>`;
+  }
+  v.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mt">${h}</div>`;
+  v.hidden = false; v.scrollTop = 0;
+  const first = v.querySelector(".acts .btn"); if (first) first.focus({preventScroll:true});
+}
+function reportText(){
+  const d = doneCount();
+  return [
+    "Net Force report",
+    `Result: ${S.over === "lose" ? "lost" : S.over === "all" ? "all three missions" : "won"} · missions complete ${d} of 3`,
+    `Oxygen: started ${S.start}, left ${S.oxy} · checks ${S.checks} · numbers ${S.random ? "new" : "as printed"}`,
+    ...MKEYS.map(k => `${k} ${MIS[k].title}: ${S.m[k].stage >= 8 ? "complete" : "stage " + (S.m[k].stage + 1)} · errors by stage ${S.m[k].errs.map((e, i) => S.m[k].seen[i] ? e : "-").join(" ")}`),
+    `Board played: ${S.drawn.map(id => PERT[id].n).join(", ") || "nothing"}`,
+    `Powers used: ${S.used.join(", ") || "none"}`,
+    `Checks: ${S.log.join("; ")}`].join("\n");
+}
+
+/* ====================================================================
+   Input
+   ==================================================================== */
+let UI = null;   // a card opened by the player (rules, a power), not part of the saved game
+function act(name, d){
+  const m = S && cur(), si = m && m.stage, key = S && selKey(S.cur, si);
+  switch (name){
+    case "launch": {
+      const oxy = Number(document.querySelector('input[name="oxy"]:checked').value);
+      newGame(oxy, $("#numsNew").checked); save(); window.scrollTo(0, 0); break; }
+    case "resume": { const s = loadSaved(); if (s) S = s; break; }
+    case "tab": S.cur = d.k; S.arm = false; S.armF = null; break;
+    case "pick": {
+      const c = Number(d.c), kind = STAGES[si].k;
+      if (kind === "comps"){ const a = S.sel[key] || []; S.sel[key] = a.includes(c) ? a.filter(x => x !== c) : [...a, c]; }
+      else S.sel[key] = S.sel[key] === c ? null : c;
+      S.arm = false; break; }
+    case "force": {
+      const a = S.sel[key] || [];
+      if (a.some(q => q.f === d.k)){ S.sel[key] = a.filter(q => q.f !== d.k); S.armF = null; }
+      else S.armF = S.armF === d.k ? null : d.k;
+      S.arm = false; break; }
+    case "slot": {
+      if (!S.armF) return;
+      S.sel[key] = [...(S.sel[key] || []), {f:S.armF, s:Number(d.c)}]; S.armF = null; S.arm = false; break; }
+    case "arm": S.arm = true; break;
+    case "nogo": S.arm = false; break;
+    case "go": commit(); return;
+    case "res": resolveResult(d.c); return;
+    case "pert": resolvePert(d.c); return;
+    case "playon": S.modal = null; save(); break;
+    case "endnow": S.over = "win"; S.modal = {k:"end"}; clearSaved(); break;
+    case "report": S.modal = {k:"end"}; break;
+    case "again": case "quit": S = null; UI = null; clearSaved(); window.scrollTo(0, 0); break;
+    case "rules": UI = {k:"rules"}; break;
+    case "power": UI = {k:"power", p:d.k}; break;
+    case "agentpick": UI = {k:"agentpick"}; break;
+    case "agent": if (S.pow.eng > 0){ S.pow.eng--; S.used.push("Engineer (" + FBY[d.k].n + ")"); save(); } UI = {k:"agent", f:d.k}; break;
+    case "close": if (S && S.modal && S.modal.k === "end") S.modal = null; UI = null; break;
+    case "copy": {
+      const txt = reportText(), note = $("#copied");
+      const fail = () => { note.innerHTML = `Select and copy:<br><textarea class="out" id="reportOut" readonly aria-label="Report text">${esc(txt)}</textarea>`; };
+      try { navigator.clipboard.writeText(txt).then(() => { note.textContent = "Report copied. Paste it wherever you like."; }, fail); } catch(e){ fail(); }
+      return; }
+    default: return;
+  }
+  render();
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if (el && !el.disabled) act(el.dataset.act, el.dataset);
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("g[data-act]")){ e.preventDefault(); act(e.target.dataset.act, e.target.dataset); }
+  if (e.key === "Escape" && UI){ UI = null; render(); }
+});
+document.addEventListener("input", e => {
+  if (e.target.id !== "ans" || !S) return;
+  const k = S.cur, si = cur().stage;
+  S.sel[selKey(k, si)] = e.target.value;
+  const a = answerOf(k, si), b = $("#commitBtn");
+  $("#idp").textContent = a ? `${k} SOLVE ${a.idn}` : `${k} SOLVE …`;
+  if (b) b.disabled = !a; else if (!a){ S.arm = false; render(); }
+});
+
+/* ---------- start-up: static text, then any game a reload interrupted ---------- */
+$("#law").innerHTML = tx(R`\sum \vv{F} = m\,\rdd`);
+$("#rulesStatic").innerHTML = RULES;
+function boot(data){
+  if (data && data.S && data.S.v === 1) S = data.S;
+  render();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({S}));
+if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+</script>
+</body>
+</html>

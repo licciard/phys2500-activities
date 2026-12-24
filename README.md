@@ -6,19 +6,26 @@ works offline.
 
 ## Layout
 
-- `index.html`: front page, https://licciard.github.io/phys2500-activities/
-- `phone/`: the phone app (installable, offline), https://licciard.github.io/phys2500-activities/phone/
-- `pc/`: the full-size versions for a computer or tablet, one folder per activity
-  (`pc/net-force/`, `pc/vector-magnets/`, `pc/helix-lab/`), each a single `index.html`.
-- `pc/canadarm-lab/`: *Canadarm Lab*, the Lecture 1 activity (the station's robot arm, flown by
-  typing the elbow and wrist vectors), https://licciard.github.io/phys2500-activities/pc/canadarm-lab/.
-  `index.html` plus `fonts/`: the slides' typeface, CMU Sans Serif, with its licence (`OFL.txt`).
-  Keep the folder together. The Earth is drawn with WebGL; without it the page shows a plain
-  blue Earth and works the same.
-- `pc/the-last-delivery/`: *The Last Delivery*, an optional point-and-click adventure (scene 1,
-  "Essex Hall, 11:02 p.m."), https://licciard.github.io/phys2500-activities/pc/the-last-delivery/.
-  One self-contained `index.html`: no other files, works offline when saved to disk, and keeps
-  its progress in the player's own browser.
+Sorted as the course is: one folder per lecture and per tutorial, two-digit numbers, with the
+activities inside. Site: https://licciard.github.io/phys2500-activities/
+
+| Folder | Activity |
+|---|---|
+| `lecture-01/canadarm-mission/` | Canadarm Mission (`index.html` + `fonts/`, the slides' typeface with its licence; keep them together) |
+| `lecture-02/helix-lab/` | Helix Lab |
+| `tutorial-01/vector-magnets/` | Vector Magnets, both boards: `#cartesian` for Tutorial 1, `#polar` for Tutorial 2 |
+| `tutorial-02/` | page only, opens Vector Magnets at `#polar` |
+| `tutorial-03/net-force/` | Net Force |
+| `tutorial-04/` | page only, opens the same Net Force until Tutorial 4 has its own version |
+| `extras/the-last-delivery/` | *The Last Delivery*, optional adventure game, one self-contained file |
+
+- `index.html`: front page. Each lecture and tutorial folder has its own `index.html` listing its
+  activities. They share `site.css`.
+- `phone/`: the phone app (installable, offline).
+- `pc/`: the old addresses. Each page only forwards to the new place. Leave it.
+- **To add an activity:** put it in `lecture-NN/<name>/` or `tutorial-NN/<name>/`, add a row to that
+  folder's `index.html` (copy one from another lecture for a new folder), and a row to the front page
+  and to `phone/index.html`.
 - `sw.js` (top level): only removes the old offline cache from phones that installed the app
   when it lived at the top level. Leave it in place.
 
@@ -40,5 +47,5 @@ works offline.
 
 ## Keeping the two versions in step
 
-Net Force exists twice: `phone/netforce-data.js` and inside `pc/net-force/index.html`. A change
+Net Force exists twice: `phone/netforce-data.js` and inside `tutorial-03/net-force/index.html`. A change
 to a card or a mission must be made in both, and in the printed game (`NetForce_v1.tex`).
