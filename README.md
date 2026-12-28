@@ -13,7 +13,8 @@ activities inside. Site: https://licciard.github.io/phys2500-activities/
 |---|---|
 | `lecture-01/canadarm-mission/` | Canadarm Mission (`index.html` + `fonts/`, the slides' typeface with its licence; keep them together) |
 | `lecture-02/helix-lab/` | Helix Lab |
-| `tutorial-01/vector-magnets/` | Vector Magnets, both boards: `#cartesian` for Tutorial 1, `#polar` for Tutorial 2 |
+| `tutorial-01/vector-magnets/` | Vector Magnets, **version 2 (working copy)**, both boards: `#cartesian` for Tutorial 1, `#polar` for Tutorial 2 |
+| `tutorial-01/vector-magnets/v1/` | Vector Magnets, **version 1, frozen 2026-12-28** (also the tag `vector-magnets-v1`). Do not edit. It keeps its own saved progress, separate from version 2. |
 | `tutorial-02/` | page only, opens Vector Magnets at `#polar` |
 | `tutorial-03/net-force/` | Net Force |
 | `tutorial-04/` | page only, opens the same Net Force until Tutorial 4 has its own version |
