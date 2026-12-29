@@ -233,7 +233,7 @@ M6:{w:1,chk:`|${V('v')}(1)| + |d${V('v')}/d${M('t')}| ≈ 4.83`,t:'E3 · Velocit
 P1:{chk:`sum of the six components of ${ih} in (b) ≈ −1.37`,w:2,t:'P1 · A basis that moves',tag:'polar unit vectors · Gregory §2.3',kit:['o1'],
  body:`<ol type="a"><li>Place orange arrows as ${rh} and ${th} at the three points (${M('r')}, ${M('θ')}) = (3, 0°), (3, 90°) and (4, 150°), tails on the points. Do ${rh} and ${th} change if you slide them out along a ray? Round a ring?</li>
  <li>Move one more orange arrow, as ${ih}, to each point in turn. Estimate its components along ${rh} and ${th} there, then compute them from ${ih} = cos ${M('θ')} ${rh} − sin ${M('θ')} ${th}.</li>
- <li>Take two orange arrows to the workspace, tails together at the dot: one as ${rh} at 0°, one as ${rh} at 30°. Measure the gap between the two tips in grid units (draw it with the Marker and turn the Ruler on) and compare it with Δ${M('θ')} in radians. Which unit vector does the gap point along? You have just built d${rh}/d${M('θ')}.</li></ol>`,
+ <li>Take two orange arrows to the workspace (last week's Cartesian sheet, beside the polar grid), tails together at its origin: one as ${rh} at 0°, one as ${rh} at 30°. Measure the gap between the two tips in grid units (draw it with the Marker and turn the Ruler on) and compare it with Δ${M('θ')} in radians. Which unit vector does the gap point along? You have just built d${rh}/d${M('θ')}.</li></ol>`,
  rows:[['b',[N('a0','0°: (',1,.02),N('b0',',',0,.02)]],['',[N('a90','90°: (',0,.02),N('b90',',',-1,.02)]],
   ['',[N('a150','150°: (',-.866,.02),N('b150',',',-.5,.02)]],
   ['c',[N('dl','gap =',.518,.04),N('dt',`Δ${M('θ')} (rad) =`,.524,.006),SEL('par','points along',"th",[['r','the radial unit vector'],['th','the transverse unit vector'],['i','the x unit vector']])]]],
@@ -241,7 +241,7 @@ P1:{chk:`sum of the six components of ${ih} in (b) ≈ −1.37`,w:2,t:'P1 · A b
 P2:{chk:`|Δ${V('v')}| in m/s + Δ${M('t')} in s ≈ 2.08`,w:2,t:'P2 · The training centrifuge',tag:'uniform circular motion · Gregory §2.3, Example 2.5',kit:['g4','r4'],
  body:`<p>A crew-training centrifuge on the station carries a pod at ${M('r')} = 4 m with constant speed 2 m/s, counter-clockwise.</p>
  <ol type="a"><li>Find ${D('θ')}. Place the pod's velocity (green 4) at ${M('θ')} = 0°, 30° and 60°, tails on the ring.</li>
- <li>Move the arrows from 0° and 30° to the workspace, tails together at the dot, without turning them. The gap from the first tip to the second is Δ${V('v')} = ${V('v')}(30°) − ${V('v')}(0°). Measure it (Marker and Ruler) and convert to m/s. Which way does it point, back on the ring?</li>
+ <li>Move the arrows from 0° and 30° to the workspace, tails together at its origin, without turning them. The gap from the first tip to the second is Δ${V('v')} = ${V('v')}(30°) − ${V('v')}(0°). Measure it (Marker and Ruler) and convert to m/s. Which way does it point, back on the ring?</li>
  <li>The pod takes Δ${M('t')} = Δ${M('θ')}/${D('θ')} to go from 0° to 30°. Estimate |${V('a')}| ≈ |Δ${V('v')}|/Δ${M('t')}, compare with ${M('r')}${D('θ')}², and place the red 4 at ${M('θ')} = 15° to show ${V('a')}.</li></ol>`,
  rows:[['a',[N('thd',`${D('θ')} (rad/s) =`,.5)]],['b',[N('dv',`|Δ${V('v')}| (m/s) =`,1.04,.04)]],['c',[N('dt','Δt (s) =',1.05,.011),N('ae',`|${V('a')}| ≈`,.99,.04),N('ex',`${M('r')}${D('θ')}² =`,1)]]],
  talk:`${D('θ')} = 2/4 = 0.5 rad/s. The gap is 2.07 units: |Δ${V('v')}| = 2 · 2 sin 15° = 1.04 m/s, pointing from the 15° point towards the centre. Δ${M('t')} = (π/6)/0.5 = 1.05 s, so |${V('a')}| ≈ 0.99 m/s², against the exact ${M('r')}${D('θ')}² = 1 m/s². A shorter interval gets closer. The speed never changed: the acceleration comes entirely from the turning of ${V('v')}.`},
@@ -275,22 +275,23 @@ P5:{w:2,chk:`fastest speed in m/s + distance of the rest point from the centre i
 const ORDER={1:['M1','M3','M4','M2','M5','M6'],2:['P1','P2','P4','P3','P5']};   // keys are the version-1 ids; titles carry the current numbers
 
 // ---------- state ----------
-let S={mis:'M1',ans:{},done:{},shown:{},checks:{},boards:{},zoom:1,ruler:false,geo:3};
+let S={mis:'M1',ans:{},done:{},shown:{},checks:{},boards:{},zoom:1,ruler:false,geo:4};
 const KEY='vector-magnets-v2';   // version 1 keeps its own saved progress under 'vector-magnets-v1'
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(d){
   let o=d&&d.mis?d:null;
   if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){o=null}}
   if(o&&MIS[o.mis]){if(!(o.geo>=2)){for(const k in (o.boards||{}))if(MIS[k]&&MIS[k].w===2)delete o.boards[k];o.geo=2}
-    if(o.geo<3){for(const k of ['P1','P4']){if(o.done)delete o.done[k];if(o.boards)delete o.boards[k]}for(const k in (o.ans||{}))if(k.startsWith('P4_'))delete o.ans[k];o.geo=3}S=Object.assign(S,o)}
+    if(o.geo<3){for(const k of ['P1','P4']){if(o.done)delete o.done[k];if(o.boards)delete o.boards[k]}for(const k in (o.ans||{}))if(k.startsWith('P4_'))delete o.ans[k];o.geo=3}
+    if(o.geo<4){for(const k in (o.boards||{}))if(MIS[k]&&MIS[k].w===2)delete o.boards[k];o.geo=4}   /* the workspace moved */ S=Object.assign(S,o)}
 }
 const bd=()=>S.boards[S.mis]||(S.boards[S.mis]={items:[],marks:[],seq:1});
 const week=()=>MIS[S.mis].w;
 let sel=null, draw=false, drag=null;
 
 // ---------- geometry ----------
-const PX=40, SH=.14, HW=.26, WC=[7.45,.25];           // shaft, head half-widths (grid units); workspace centre
-const VB={1:[-5.2,9.2,-3.4,7.4],2:[-4.7,10.6,-5.95,5.95]};
+const PX=40, SH=.14, HW=.26, WC=[7.7,-2];           // shaft, head half-widths (grid units); workspace centre
+const VB={1:[-5.2,9.2,-3.4,7.4],2:[-4.7,15.3,-5.95,5.95]};
 const SHEET={1:[-3,7,-2,6],2:[-4.05,4.05,-5.3,5.3]};   // the letter-size grid sheets of the printed kit
 const X=x=>(x*PX).toFixed(1), Y=y=>(-y*PX).toFixed(1);
 const inWS=p=>week()===2&&p[0]>4.5;
@@ -351,7 +352,7 @@ function drawGrid(){
     for(let j=0;j<=(yb-ya)*2;j++){const maj=j%2===0;h+=ln(xa,ya+j/2,xb,ya+j/2,maj?'#b9c3d1':'#e3e8ef',maj?1:.6)}
     h+=ln(xa,oy,xb+.12,oy,'#1f3a5f',2)+ln(ox,ya,ox,yb+.12,'#1f3a5f',2);
     h+=`<circle cx="${X(ox)}" cy="${Y(oy)}" r="4" fill="#1f3a5f"/>`;
-    if(lab){for(let i=xa+1;i<xb;i++)if(i!==ox)h+=tx(i-.08,oy-.32,i-ox,'text-anchor="end"');for(let j=ya+1;j<yb;j++)if(j!==oy)h+=tx(ox-.1,j-.32,j-oy,'text-anchor="end"');
+    if(lab){for(let i=xa+1;i<xb-.01;i++)if(Math.abs(i-ox)>.01)h+=tx(i-.08,oy-.32,Math.round(i-ox),'text-anchor="end"');for(let j=ya+1;j<yb-.01;j++)if(Math.abs(j-oy)>.01)h+=tx(ox-.1,j-.32,Math.round(j-oy),'text-anchor="end"');
       h+=tx(ox-.12,oy-.36,'O','text-anchor="end" font-style="italic" font-size="14"')+tx(xb-.25,oy+.2,'x','font-style="italic" font-size="15"')+tx(ox+.12,yb-.35,'y','font-style="italic" font-size="15"')}
   };
   h+=`<rect x="${x0*PX}" y="${-y1*PX}" width="${(x1-x0)*PX}" height="${(y1-y0)*PX}" fill="#eceff3"/>`;   // the magnetic board
@@ -367,9 +368,9 @@ function drawGrid(){
     for(let r=1;r<=3;r++)h+=lbl(r+.14,-.3,r);
     h+=lbl(3.7,-.3,4)+lbl(.16,-4.95,5)+lbl(.16,4.75,5)+tx(3.3,.14,'θ = 0','text-anchor="middle" font-style="italic"');
     h+=tx(-.14,-.36,'O','text-anchor="end" font-style="italic" font-size="14"');
-    cart(WC[0]-2.5,WC[0]+2.5,WC[1]-2.5,WC[1]+2.5,WC[0],WC[1],false);
-    h+=tx(WC[0]-2.42,WC[1]+2.2,'Workspace','font-weight="700" font-size="13"')+tx(WC[0]-2.42,WC[1]-2.4,'tails together at the dot','font-size="11"');
-    h+=tx(5.0,-3.2,'Scales (1 grid unit)','font-weight="700"')+`<text x="${X(5.0)}" y="${Y(-3.6)}" font-size="12" font-family="sans-serif" fill="${COL.blue}">position 1 m</text><text x="${X(5.0)}" y="${Y(-4.0)}" font-size="12" font-family="sans-serif" fill="${COL.green}">velocity 0.5 m/s</text><text x="${X(5.0)}" y="${Y(-4.4)}" font-size="12" font-family="sans-serif" fill="${COL.red}">acceleration 0.25 m/s²</text>`;
+    cart(WC[0]-3,WC[0]+7,WC[1]-2,WC[1]+6,WC[0],WC[1],true);   // the Week 1 Cartesian sheet, used as the workspace
+    h+=tx(WC[0]+2,WC[1]+6.2,'Workspace: the Week 1 sheet, tails together at its origin','text-anchor="middle" font-weight="700" font-size="13"');
+    h+=tx(4.75,-4.75,'Scales (1 grid unit):','font-weight="700"')+`<text x="${X(7.4)}" y="${Y(-4.75)}" font-size="12" font-family="sans-serif" fill="${COL.blue}">position 1 m</text><text x="${X(9.3)}" y="${Y(-4.75)}" font-size="12" font-family="sans-serif" fill="${COL.green}">velocity 0.5 m/s</text><text x="${X(11.4)}" y="${Y(-4.75)}" font-size="12" font-family="sans-serif" fill="${COL.red}">acceleration 0.25 m/s²</text>`;
     for(const e of (MIS[S.mis].extra||[])){const x=e[0]*Math.cos(e[1]),y=e[0]*Math.sin(e[1]);h+=ln(x-.12,y-.12,x+.12,y+.12,'#b8891a',2)+ln(x-.12,y+.12,x+.12,y-.12,'#b8891a',2)}
   }
   gGrid.innerHTML=h;
@@ -466,9 +467,9 @@ function tray(){
 }
 function addMag(k){
   const b=bd(),n=b.items.length%6,w=week();
-  const m={id:b.seq++,k,a:0,x:w===1?-2.6+n*.2:4.75,y:w===1?7.0-n*.14:5.55-n*.42};
+  const m={id:b.seq++,k,a:0,x:w===1?-2.6+n*.2:4.75+n*.2,y:w===1?7.0-n*.14:5.2-n*.12};
   if(w===1&&KINDS[k].L<1.2){m.x=7.6;m.y=5.6-n*.5}
-  if(KINDS[k].tok){m.x=(w===1?7.8:5.2)+((n%3)*.75);m.y=w===1?-1.2:-5.2}
+  if(KINDS[k].tok){m.x=(w===1?7.8:5.2)+((n%3)*.75);m.y=w===1?-1.2:-5.4}
   b.items.push(m);sel={id:m.id};save();tray();drawItems();
 }
 
