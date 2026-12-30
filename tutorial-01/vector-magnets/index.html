@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vector magnets</title>
-<meta name="claude:search" content="Vector Magnets is a practice board for an intermediate mechanics course. You drag coloured magnetic arrows onto a Cartesian or polar grid, chain them tip to tail, rotate them, draw with a marker, and then type the answers to eleven short space-themed missions on vector algebra, vector derivatives and polar kinematics. It looks like the classroom kit: a letter-size grid sheet on a magnetic board, a tray of cut-out arrows and a mission card, and it checks each answer.">
+<meta name="claude:search" content="Vector Magnets is a practice board for an intermediate mechanics course. You drag coloured magnetic arrows onto a Cartesian, polar or triangular grid, chain them tip to tail, rotate them, draw with a marker, and then type the answers to fourteen short space-themed missions on vector algebra, vector derivatives and polar kinematics. It looks like the classroom kit: a letter-size grid sheet on a magnetic board, a tray of cut-out arrows and a mission card, and it checks each answer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Schibsted+Grotesk:wght@400;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
@@ -51,7 +51,7 @@ header p{margin:0;color:var(--muted);font-size:13px}
 <header>
   <div>
     <h1>Vector Magnets</h1>
-    <p>PHYS 2500 · Tutorials 1 and 2 · version 3, being updated: the missions shown here are still those of version 2</p>
+    <p>PHYS 2500 · Tutorials 1 and 2 · M and P are the tutorial missions of each week; E missions are extra practice at home</p>
   </div>
   <div class="weeks" role="group" aria-label="Week">
     <button id="wk1" type="button">Week 1 · Cartesian</button>
@@ -150,7 +150,7 @@ form#ans{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;disp
   </article>
   <details class="how">
     <summary>How the board works</summary>
-    <p>Tap a magnet in the tray to put it on the board. Drag an arrow by its body to move it; drag the gold ring at its tip to turn it. Tails and tips snap to grid points and to the ends of other arrows, so arrows chain tip to tail. The Marker draws an arrow when you drag and a point when you tap. The board is the classroom kit: a letter-size grid sheet on a magnetic board, so arrows can hang off the sheet. Read lengths and components from the grid; the Ruler button measures the selected arrow, as a ruler and protractor would. Colours: blue position, green velocity, red acceleration, orange unit vector, black axis. A magnet is a free vector: use it for any vector of that length.</p>
+    <p>Tap a magnet in the tray to put it on the board. Drag an arrow by its body to move it; drag the gold ring at its tip to turn it. Tails and tips snap to grid points and to the ends of other arrows, so arrows chain tip to tail. The Marker draws an arrow when you drag and a point when you tap. On an arrow, the tail is the rounded end and the tip is the point; its length runs from one to the other. The board is the classroom kit: a letter-size grid sheet on a magnetic board (the hexagon mat for M1), so arrows can hang off the sheet. Read lengths and components from the grid; the Ruler button measures the selected arrow, as a ruler and protractor would. Colours: blue position, green velocity, red acceleration, orange unit vector, black axis or strut. A magnet is a free vector: use it for any vector of that length.</p>
   </details>
   <div class="report">
     <button id="bRep" type="button">Copy my progress report</button>
@@ -173,11 +173,13 @@ const OUT='<span class="m u">⊙</span>',INN='<span class="m u">⊗</span>';
 // ---------- the kit (same as the printed cut sheet) ----------
 const COL={blue:'#1F6FB2',green:'#2E8B3E',red:'#C0392B',orange:'#E07B00',black:'#111111'};
 const KINDS={
- b34:{c:'blue',L:Math.sqrt(34),lab:'√34',n:1}, b17:{c:'blue',L:Math.sqrt(17),lab:'√17',n:1}, b13:{c:'blue',L:Math.sqrt(13),lab:'√13',n:1}, b10:{c:'blue',L:Math.sqrt(10),lab:'√10',n:1}, b5:{c:'blue',L:Math.sqrt(5),lab:'√5',n:1},
- g5:{c:'green',L:5,lab:'5',n:1}, g17:{c:'green',L:Math.sqrt(17),lab:'√17',n:1}, g3:{c:'green',L:3,lab:'3',n:1}, g4:{c:'green',L:4,lab:'4',n:4}, gr5:{c:'green',L:Math.sqrt(5),lab:'√5',n:3},
+ k32:{c:'black',L:Math.sqrt(32),lab:'√32',n:1}, k17:{c:'black',L:Math.sqrt(17),lab:'√17',n:1}, k5:{c:'black',L:5,lab:'5',n:1},
+ b34:{c:'blue',L:Math.sqrt(34),lab:'√34',n:1}, b17:{c:'blue',L:Math.sqrt(17),lab:'√17',n:1}, b13:{c:'blue',L:Math.sqrt(13),lab:'√13',n:1}, b10:{c:'blue',L:Math.sqrt(10),lab:'√10',n:1},
+ b3:{c:'blue',L:3,lab:'3',n:4}, b5:{c:'blue',L:Math.sqrt(5),lab:'√5',n:1}, b2:{c:'blue',L:Math.SQRT2,lab:'√2',n:1},
+ g5:{c:'green',L:5,lab:'5',n:1}, g17:{c:'green',L:Math.sqrt(17),lab:'√17',n:1}, g4:{c:'green',L:4,lab:'4',n:4}, g3:{c:'green',L:3,lab:'3',n:1}, gr5:{c:'green',L:Math.sqrt(5),lab:'√5',n:3},
  g2:{c:'green',L:2,lab:'2',n:4}, gr2:{c:'green',L:Math.SQRT2,lab:'√2',n:2}, g1:{c:'green',L:1,lab:'1',n:1},
  r5:{c:'red',L:5,lab:'5',n:1}, r20:{c:'red',L:Math.sqrt(20),lab:'√20',n:1}, r4:{c:'red',L:4,lab:'4',n:2}, r3:{c:'red',L:3,lab:'3',n:1}, r2:{c:'red',L:2,lab:'2',n:1},
- k5:{c:'black',L:5,lab:'5',n:1}, o1:{c:'orange',L:1,lab:'1',n:9},
+ o1:{c:'orange',L:1,lab:'1',n:9},
  out:{tok:1,lab:'⊙ out',n:2}, inn:{tok:1,lab:'⊗ in',n:1}
 };
 
@@ -185,22 +187,28 @@ const KINDS={
 const N=(id,label,ans,tol)=>({id,label,ans,tol});
 const SEL=(id,label,ans,opts)=>({id,label,ans,opts});
 const MIS={
-M1:{w:1,chk:`${M('R')}<sub>x</sub> + ${M('R')}<sub>y</sub> + |${V('R')}| ≈ −2.17`,t:'M1 · Back to the airlock',tag:'addition, negative of a vector · Gregory §1.2',kit:['b10','b13','b17','b34'],
- body:`<p>An astronaut leaves the airlock ${M('O')} on a spacewalk with three straight legs (1 unit = 1 m): ${V('d')}<sub>1</sub> = 3${ih} + ${jh}, ${V('d')}<sub>2</sub> = −2${ih} + 3${jh}, ${V('d')}<sub>3</sub> = 4${ih} − ${jh}. The blue √10, √13 and √17 magnets are these legs.</p>
- <ol type="a"><li>Chain the legs tip to tail starting at ${M('O')}. Where is the end point ${M('P')}?</li>
- <li>Lay the long blue √34 from ${M('P')} straight back to ${M('O')}: it fits. This is the displacement ${V('R')} that brings the astronaut home. Give its components and its length.</li>
- <li>Rebuild the walk in the order ${V('d')}<sub>3</sub>, ${V('d')}<sub>2</sub>, ${V('d')}<sub>1</sub>. You land on the same ${M('P')}. Which property of vector addition does this show?</li></ol>`,
- rows:[['a',[N('px','P = (',5),N('py',',',3)]],['b',[N('rx',`${V('R')} = (`,-5),N('ry',',',-3),N('rl',`|${V('R')}| =`,5.83,.02)]],
-  ['c',[SEL('pr','property',"com",[['com','commutative'],['dis','distributive'],['anti','anticommutative']])]]],
- talk:`${M('P')} = (5, 3) by either route, so ${V('R')} = −5${ih} − 3${jh} and |${V('R')}| = √34 = 5.83 m. The order of the legs does not matter: vector addition is commutative.`},
-M2:{w:1,chk:`${M('m')} + ${M('n')} summed over (a), (b), (c) = 7`,t:'E1 · Thruster pulses',tag:'linear combinations, basis · Gregory §1.2',kit:['gr5','gr2'],
- body:`<p>A small probe has two thrusters. One pulse of thruster U changes its velocity by ${V('u')} = 2${ih} + ${jh} (green √5); one pulse of thruster W changes it by ${V('w')} = −${ih} + ${jh} (green √2). 1 unit = 1 m/s.</p>
- <ol type="a"><li>Mission control asks for Δ${V('v')} = 4${ih} + 5${jh}. Find with the magnets how many pulses ${M('m')} of U and ${M('n')} of W are needed, then confirm by solving ${M('m')}${V('u')} + ${M('n')}${V('w')} = 4${ih} + 5${jh}.</li>
- <li>Do the same for Δ${V('v')} = ${ih} + 2${jh}.</li>
- <li>Now Δ${V('v')} = ${ih}. No whole numbers of pulses work: find the fractional ${M('m')} and ${M('n')} (type them as fractions, such as 2/5). What would a negative ${M('n')} mean for the probe?</li></ol>`,
- rows:[['a',[N('ma','m =',3),N('na','n =',2)]],['b',[N('mb','m =',1),N('nb','n =',1)]],['c',[N('mc','m =',1/3,.006),N('nc','n =',-1/3,.006)]]],
- talk:`(a) 2${M('m')} − ${M('n')} = 4 and ${M('m')} + ${M('n')} = 5 give ${M('m')} = 3, ${M('n')} = 2. (b) ${M('m')} = ${M('n')} = 1. (c) ${M('m')} = 1/3, ${M('n')} = −1/3. A negative ${M('n')} is a pulse along −${V('w')}, which thruster W cannot give. Because ${V('u')} and ${V('w')} are not parallel, every Δ${V('v')} in the plane is ${M('m')}${V('u')} + ${M('n')}${V('w')} for exactly one pair: they form a basis.`},
-M3:{chk:`${V('v')} · ${nh} + |${V('v')}<sub>⊥</sub>| = 7 (in cm/s)`,w:1,t:'M2 · Docking approach',tag:'scalar product as a projection · Gregory §1.3',kit:['k5','g5','g4','g3','o1'],
+M1:{w:1,sheet:'hex',chk:`|${V('c')} − ${V('a')}| ≈ 5.20 (in m)`,t:'M1 · The hexagon',tag:'addition, negative of a vector · Tutorial List 1, Problem 1',kit:['b3'],
+ body:`<p>The station's hub is a regular hexagon ${M('ABCDEF')} with centre ${M('O')}: it is drawn on the hexagon mat (1 unit = 1 m). ${V('a')} and ${V('b')} are the position vectors of ${M('A')} and ${M('B')} from ${M('O')}. You have four blue 3 magnets.</p>
+ <ol type="a"><li>Lay a blue 3 from ${M('O')} to ${M('A')}: it fits. Which other lines of the mat does the same magnet fit? Why?</li>
+ <li>Leave two of them at ${M('O')} as ${V('a')} and ${V('b')}. With the other two, starting from points you already have, reach ${M('C')}, ${M('D')}, ${M('E')} and ${M('F')}. Write ${V('c')}, ${V('d')}, ${V('e')} and ${V('f')} in terms of ${V('a')} and ${V('b')}: type the two numbers, 0 if a vector is absent.</li>
+ <li>The diagonal from ${M('A')} to ${M('C')} is ${V('c')} − ${V('a')}. Write it in terms of ${V('a')} and ${V('b')} and find its length: on the board with the Marker and the Ruler, on paper from ${V('a')} · ${V('b')} = |${V('a')}| |${V('b')}| cos 60°.</li></ol>`,
+ rows:[['a',[SEL('fit','fits:',"all",[['spoke','lines from O to a corner only'],['side','the six sides only'],['all','the sides and the lines from O']])]],
+  ['b',[N('ca',`${V('c')} = (`,-1),N('cb',`) ${V('a')} + (`,1),{txt:`) ${V('b')}`}]],
+  ['',[N('da',`${V('d')} = (`,-1),N('db',`) ${V('a')} + (`,0),{txt:`) ${V('b')}`}]],
+  ['',[N('ea',`${V('e')} = (`,0),N('eb',`) ${V('a')} + (`,-1),{txt:`) ${V('b')}`}]],
+  ['',[N('fa',`${V('f')} = (`,1),N('fb',`) ${V('a')} + (`,-1),{txt:`) ${V('b')}`}]],
+  ['c',[N('ga',`${V('c')} − ${V('a')} = (`,-2),N('gb',`) ${V('a')} + (`,1),{txt:`) ${V('b')}`},N('gl','length (m) =',5.2,.03)]]],
+ talk:`The hexagon is six equilateral triangles, so its side equals the distance from the centre to a corner: one magnet fits every side and every line from ${M('O')} to a corner. A third magnet from ${M('B')}, parallel to ${V('a')} reversed, lands on ${M('C')}: ${V('c')} = ${V('b')} − ${V('a')} (${M('OABC')} is a rhombus). ${V('d')} = −${V('a')}, ${V('e')} = −${V('b')}, and from ${M('A')} a magnet parallel to ${V('b')} reversed lands on ${M('F')}: ${V('f')} = ${V('a')} − ${V('b')}. The six position vectors add to zero. ${V('c')} − ${V('a')} = ${V('b')} − 2${V('a')}; with ${V('a')} · ${V('b')} = 4.5, |${V('b')} − 2${V('a')}|² = 9 − 18 + 36 = 27, so the length is 3√3 = 5.20 m.`},
+M2:{w:1,chk:`${V('a')} · ${V('b')} + ${V('b')} · ${V('c')} + ${V('c')} · ${V('a')} = −9`,t:'M2 · The antenna frame',tag:'perpendicular vectors, scalar product · Tutorial List 1, Problem 2',kit:['k32','k17','k5','b17','b3','b2'],
+ body:`<p>Back on the Cartesian grid. Three struts join the points ${M('A')} (4, −1), ${M('B')} (0, 3) and ${M('C')} (−1, −1) into a triangular antenna frame around the airlock ${M('O')} (1 unit = 1 m); ${V('a')}, ${V('b')}, ${V('c')} are the position vectors of ${M('A')}, ${M('B')}, ${M('C')}. The black √32, √17 and 5 are the struts ${M('AB')}, ${M('BC')}, ${M('CA')}.</p>
+ <ol type="a"><li>Build the frame with the three struts. Lay the blue √17 from ${M('O')} to ${M('A')} and a blue 3 from ${M('O')} to ${M('B')}. Is ${V('a')} perpendicular to the strut ${M('BC')}? Is ${V('b')} perpendicular to the strut ${M('CA')}? On the board, count the squares each arrow crosses; on paper, compute ${V('a')} · (${V('c')} − ${V('b')}) and ${V('b')} · (${V('a')} − ${V('c')}).</li>
+ <li>So ${M('O')} is where the perpendiculars from ${M('A')} and from ${M('B')} to the opposite struts meet. Now lay the blue √2 from ${M('O')} to ${M('C')}. Nobody arranged this one: is ${V('c')} perpendicular to the strut ${M('AB')}?</li>
+ <li>Compute ${V('a')} · ${V('b')}, ${V('b')} · ${V('c')} and ${V('c')} · ${V('a')}. What do you notice? Which equalities did (a) give you, and what does the remaining one say about ${V('c')}?</li></ol>`,
+ rows:[['a',[N('p1',`${V('a')} · (${V('c')} − ${V('b')}) =`,0),N('p2',`${V('b')} · (${V('a')} − ${V('c')}) =`,0)]],
+  ['b',[N('p3',`${V('c')} · (${V('a')} − ${V('b')}) =`,0),SEL('perp',`${V('c')} perpendicular to AB?`,"yes",[['yes','yes'],['no','no']])]],
+  ['c',[N('ab',`${V('a')} · ${V('b')} =`,-3),N('bc',`${V('b')} · ${V('c')} =`,-3),N('ca',`${V('c')} · ${V('a')} =`,-3)]]],
+ talk:`${V('c')} − ${V('b')} = −${ih} − 4${jh} and ${V('a')} · (${V('c')} − ${V('b')}) = −4 + 4 = 0; ${V('a')} − ${V('c')} = 5${ih} and ${V('b')} · (${V('a')} − ${V('c')}) = 0: both perpendicular. On the grid, ${V('a')} goes 4 across and 1 down while ${M('BC')} goes 1 across and 4 down: a quarter turn. And yes: ${V('c')} · (${V('a')} − ${V('b')}) = −4 + 4 = 0. All three products are −3. Part (a) gave ${V('a')} · ${V('c')} = ${V('a')} · ${V('b')} and ${V('b')} · ${V('a')} = ${V('b')} · ${V('c')}; together they force ${V('c')} · ${V('a')} = ${V('c')} · ${V('b')}, that is ${V('c')} · (${V('a')} − ${V('b')}) = 0: the third perpendicular passes through ${M('O')} too. Nothing here used the numbers, only that the origin is where two perpendiculars meet: this is the proof of Problem 2 of List 1.`},
+M3:{chk:`${V('v')} · ${nh} + |${V('v')}<sub>⊥</sub>| = 7 (in cm/s)`,w:1,t:'M3 · Docking approach',tag:'scalar product as a projection · Gregory §1.3',kit:['k5','g5','g4','g3','o1'],
  body:`<p>The station's docking port is at ${M('O')} and its docking axis points along 3${ih} + 4${jh}. A shuttle near the port moves with velocity ${V('v')} = 5${ih} (1 unit = 1 cm/s).</p>
  <ol type="a"><li>Lay the black axis from ${M('O')} to (3, 4) and the green 5, ${V('v')}, from ${M('O')} to (5, 0). Put an orange arrow along the axis: this is the unit vector ${nh}. Compute ${V('v')} · ${nh} and the angle between ${V('v')} and the axis.</li>
  <li>Lay the green 3 along the axis from ${M('O')}, then the green 4 from its tip to the tip of ${V('v')}. What angle does the green 4 make with the axis? You have split ${V('v')} into a part along the axis and a sideways part ${V('v')}<sub>⊥</sub> = ${V('v')} − (${V('v')} · ${nh}) ${nh}. Find the components of ${V('v')}<sub>⊥</sub> and its magnitude.</li>
@@ -209,20 +217,35 @@ M3:{chk:`${V('v')} · ${nh} + |${V('v')}<sub>⊥</sub>| = 7 (in cm/s)`,w:1,t:'M2
   ['b',[N('vx',`${V('v')}<sub>⊥</sub> = (`,3.2,.03),N('vy',',',-2.4,.03),N('vl',`|${V('v')}<sub>⊥</sub>| =`,4,.03)]],
   ['c',[SEL('go','docking',"no",[['go','go'],['no','no-go']]),N('dx',`Δ${V('v')} = (`,-3.2,.03),N('dy',',',2.4,.03)]]],
  talk:`${nh} = (3${ih} + 4${jh})/5, so ${V('v')} · ${nh} = 3 cm/s and cos φ = 3/5, φ = 53.1°. The green 3 ends at (1.8, 2.4) and the green 4 reaches the tip of ${V('v')} at a right angle to the axis: a 3-4-5 triangle. ${V('v')}<sub>⊥</sub> = 3.2${ih} − 2.4${jh}, magnitude 4 cm/s: no-go. The correction is Δ${V('v')} = −${V('v')}<sub>⊥</sub>. Only 3 of the 5 cm/s is approach; the rest is sideways drift.`},
-M4:{w:1,chk:`area + ${V('s')} · (${V('a')} × ${V('b')}) = 44`,t:'M3 · Solar panel',tag:'vector product, area, triple product · Gregory §1.4–1.5',kit:['b17','b10','o1','out','inn'],
+M4:{w:1,chk:`area + ${V('s')} · (${V('a')} × ${V('b')}) = 44`,t:'M4 · Solar panel',tag:'vector product, area, triple product · Gregory §1.4–1.5',kit:['b17','b10','o1','out','inn'],
  body:`<p>A flat solar panel has edges ${V('a')} = 4${ih} + ${jh} (blue √17) and ${V('b')} = ${ih} + 3${jh} (blue √10), in m, from its corner at ${M('O')}. ${kh} = ${ih} × ${jh} points out of the board, towards you.</p>
  <ol type="a"><li>Place ${V('a')} and ${V('b')} at ${M('O')}. Find the fourth corner of the panel by going round both ways.</li>
  <li>Compute ${V('a')} × ${V('b')}. Put a ${OUT} or ${INN} token in the middle of the panel to show its direction. Check the area by counting squares.</li>
  <li>What is ${V('b')} × ${V('a')}? Swap the token.</li>
- <li>Sunlight arrives along ${V('s')} = 2${ih} + 3${kh}. The panel's power is proportional to ${V('s')} · (${V('a')} × ${V('b')}). Compute it. Why does the 2${ih} part not contribute?</li></ol>`,
+ <li>Sunlight arrives along ${V('s')} = 2${ih} + 3${kh}: two orange arrows along ${ih} and a ${OUT} token for the 3${kh} part. The panel's power is proportional to ${V('s')} · (${V('a')} × ${V('b')}). Compute it. Why do the two orange arrows not contribute?</li></ol>`,
  rows:[['a',[N('cx','corner = (',5),N('cy',',',4)]],['b',[N('ab',`${V('a')} × ${V('b')} =`,11),SEL('tk',`${kh}, token`,"out",[['out','⊙ out'],['inn','⊗ in']])]],
   ['c',[N('ba',`${V('b')} × ${V('a')} =`,-11),{txt:kh}]],['d',[N('tr',`${V('s')} · (${V('a')} × ${V('b')}) =`,33)]]],
  talk:`Fourth corner (5, 4). ${V('a')} × ${V('b')} = (4·3 − 1·1)${kh} = 11${kh}: token ${OUT}, area 11 m². Swapping the order gives −11${kh}, token ${INN}. ${V('s')} · (${V('a')} × ${V('b')}) = 3 × 11 = 33: the ${ih} part of the sunlight lies in the panel's plane, perpendicular to ${V('a')} × ${V('b')}, so grazing light delivers nothing.`},
-M5:{w:1,chk:`${M('x')}<sub>1</sub> + ${M('x')}<sub>2</sub> = 4`,t:'E2 · The mystery vector',tag:'scalar and vector products together',kit:['gr5'],
+E1:{w:1,chk:`${M('R')}<sub>x</sub> + ${M('R')}<sub>y</sub> + |${V('R')}| ≈ −2.17`,t:'E1 · Back to the airlock',tag:'addition, negative of a vector · Gregory §1.2',kit:['b10','b13','b17','b34'],
+ body:`<p>An astronaut leaves the airlock ${M('O')} on a spacewalk with three straight legs (1 unit = 1 m): ${V('d')}<sub>1</sub> = 3${ih} + ${jh}, ${V('d')}<sub>2</sub> = −2${ih} + 3${jh}, ${V('d')}<sub>3</sub> = 4${ih} − ${jh}. The blue √10, √13 and √17 magnets are these legs.</p>
+ <ol type="a"><li>Chain the legs tip to tail starting at ${M('O')}. Where is the end point ${M('P')}?</li>
+ <li>Lay the long blue √34 from ${M('P')} straight back to ${M('O')}: it fits. This is the displacement ${V('R')} that brings the astronaut home. Give its components and its length.</li>
+ <li>Rebuild the walk in the order ${V('d')}<sub>3</sub>, ${V('d')}<sub>2</sub>, ${V('d')}<sub>1</sub>. You land on the same ${M('P')}. Which property of vector addition does this show?</li></ol>`,
+ rows:[['a',[N('px','P = (',5),N('py',',',3)]],['b',[N('rx',`${V('R')} = (`,-5),N('ry',',',-3),N('rl',`|${V('R')}| =`,5.83,.02)]],
+  ['c',[SEL('pr','property',"com",[['com','commutative'],['dis','distributive'],['anti','anticommutative']])]]],
+ talk:`${M('P')} = (5, 3) by either route, so ${V('R')} = −5${ih} − 3${jh} and |${V('R')}| = √34 = 5.83 m. The order of the legs does not matter: vector addition is commutative.`},
+E2:{w:1,chk:`${M('m')} + ${M('n')} summed over (a), (b), (c) = 7`,t:'E2 · Thruster pulses',tag:'linear combinations, basis · Gregory §1.2',kit:['gr5','gr2'],
+ body:`<p>A small probe has two thrusters. One pulse of thruster U changes its velocity by ${V('u')} = 2${ih} + ${jh} (green √5); one pulse of thruster W changes it by ${V('w')} = −${ih} + ${jh} (green √2). 1 unit = 1 m/s.</p>
+ <ol type="a"><li>Mission control asks for Δ${V('v')} = 4${ih} + 5${jh}. Find with the magnets how many pulses ${M('m')} of U and ${M('n')} of W are needed, then confirm by solving ${M('m')}${V('u')} + ${M('n')}${V('w')} = 4${ih} + 5${jh}.</li>
+ <li>Do the same for Δ${V('v')} = ${ih} + 2${jh}.</li>
+ <li>Now Δ${V('v')} = ${ih}. No whole numbers of pulses work: find the fractional ${M('m')} and ${M('n')} (type them as fractions, such as 2/5). What would a negative ${M('n')} mean for the probe?</li></ol>`,
+ rows:[['a',[N('ma','m =',3),N('na','n =',2)]],['b',[N('mb','m =',1),N('nb','n =',1)]],['c',[N('mc','m =',1/3,.006),N('nc','n =',-1/3,.006)]]],
+ talk:`(a) 2${M('m')} − ${M('n')} = 4 and ${M('m')} + ${M('n')} = 5 give ${M('m')} = 3, ${M('n')} = 2. (b) ${M('m')} = ${M('n')} = 1. (c) ${M('m')} = 1/3, ${M('n')} = −1/3. A negative ${M('n')} is a pulse along −${V('w')}, which thruster W cannot give. Because ${V('u')} and ${V('w')} are not parallel, every Δ${V('v')} in the plane is ${M('m')}${V('u')} + ${M('n')}${V('w')} for exactly one pair: they form a basis.`},
+E3:{w:1,chk:`${M('x')}<sub>1</sub> + ${M('x')}<sub>2</sub> = 4`,t:'E3 · The mystery vector',tag:'scalar and vector products together',kit:['gr5'],
  body:`<p>Turn one green √5 magnet so that it shows ${V('a')} = ${ih} + 2${jh} (same magnet, new vector). Find the vector ${V('x')} in the plane of the board with ${V('a')} · ${V('x')} = 5 and ${V('a')} × ${V('x')} = −5${kh}.</p><p>Hint: with the Marker, draw all the tips that satisfy the first condition, then all that satisfy the second.</p>`,
  rows:[['',[N('x1',`${V('x')} = (`,3),N('x2',',',1)]]],
  talk:`${M('x')}<sub>1</sub> + 2${M('x')}<sub>2</sub> = 5 and ${M('x')}<sub>2</sub> − 2${M('x')}<sub>1</sub> = −5 give ${V('x')} = 3${ih} + ${jh}. On the board the first condition is a line perpendicular to ${V('a')}, the second a line parallel to ${V('a')}; they meet at (3, 1).`},
-M6:{w:1,chk:`|${V('v')}(1)| + |d${V('v')}/d${M('t')}| ≈ 4.83`,t:'E3 · Velocity as a limit',tag:'Lecture 2 · Gregory §1.6',kit:['b5','b13','gr2','o1'],
+E4:{w:1,chk:`|${V('v')}(1)| + |d${V('v')}/d${M('t')}| ≈ 4.83`,t:'E4 · Velocity as a limit',tag:'Lecture 2 · Gregory §1.6',kit:['b5','b13','gr2','o1'],
  body:`<p>A probe moves so that its position (in m, ${M('t')} in s) is ${V('r')}(${M('t')}) = 2${M('t')} ${ih} + (4 − ${M('t')}²) ${jh}.</p>
  <ol type="a"><li>Mark the probe's position at ${M('t')} = 0, 1 and 2 s with the Marker. Lay the blue √5 from the first point to the second and the blue √13 from the second to the third: they fit exactly. These are the displacements in each second; divided by 1 s, they are also the average velocities over each second.</li>
  <li>Differentiate: find ${V('v')}(${M('t')}) = d${V('r')}/d${M('t')} and ${V('v')}(1). Build ${V('v')}(1) at the ${M('t')} = 1 point with the two green √2 magnets. How does it lie between the two averages?</li>
@@ -245,59 +268,68 @@ P2:{chk:`|Δ${V('v')}| in m/s + Δ${M('t')} in s ≈ 2.08`,w:2,t:'P2 · The trai
  <li>The pod takes Δ${M('t')} = Δ${M('θ')}/${D('θ')} to go from 0° to 30°. Estimate |${V('a')}| ≈ |Δ${V('v')}|/Δ${M('t')}, compare with ${M('r')}${D('θ')}², and place the red 4 at ${M('θ')} = 15° to show ${V('a')}.</li></ol>`,
  rows:[['a',[N('thd',`${D('θ')} (rad/s) =`,.5)]],['b',[N('dv',`|Δ${V('v')}| (m/s) =`,1.04,.04)]],['c',[N('dt','Δt (s) =',1.05,.011),N('ae',`|${V('a')}| ≈`,.99,.04),N('ex',`${M('r')}${D('θ')}² =`,1)]]],
  talk:`${D('θ')} = 2/4 = 0.5 rad/s. The gap is 2.07 units: |Δ${V('v')}| = 2 · 2 sin 15° = 1.04 m/s, pointing from the 15° point towards the centre. Δ${M('t')} = (π/6)/0.5 = 1.05 s, so |${V('a')}| ≈ 0.99 m/s², against the exact ${M('r')}${D('θ')}² = 1 m/s². A shorter interval gets closer. The speed never changed: the acceleration comes entirely from the turning of ${V('v')}.`},
-P3:{w:2,chk:`|${V('a')}| in m/s² + tilt in degrees ≈ 38.1`,t:'E4 · Spinning up',tag:'general circular motion · Gregory (2.16)–(2.17)',kit:['g4','r4','r3','r5'],
- body:`<p>The centrifuge is now speeding up. As the pod passes ${M('θ')} = 90°, its speed is 2 m/s and increasing at ${D('v')} = 0.75 m/s².</p>
+P3:{chk:`|${V('v')}| + |${V('a')}| ≈ 3.18; angle ≈ 102.5°`,w:2,t:'P3 · The robot comes back',tag:'after Gregory, Example 2.6',kit:['g1','g4','g17','r4','r2','r20'],extra:[[4,1]],
+ body:`<p>A maintenance robot crawls back towards the hub along a straight arm of the station. The arm turns at a constant rate and the robot crawls <em>inward</em> at a constant speed: ${M('r')} = ${M('r')}<sub>0</sub> − ${M('c')}${M('t')}, ${M('θ')} = ${M('Ω')}${M('t')}, with ${M('r')}<sub>0</sub> = 5 m, ${M('c')} = 0.5 m/s and ${M('Ω')} = 0.5 rad/s. At ${M('t')} = 2 s the robot is at ${M('r')} = 4 m, ${M('θ')} = 1 rad ≈ 57°, just short of the 60° ray (the small cross).</p>
+ <ol type="a"><li>Build ${V('v')} at that point from its ${rh} and ${th} parts (green 1 and green 4), then lay the green √17 as the resultant. Find |${V('v')}|.</li>
+ <li>Build ${V('a')} there from its parts (red 4 and red 2), then lay the red √20 as the resultant. Find |${V('a')}|. Both rates are constant, so where does the ${th} part come from, and why does it point backwards?</li>
+ <li>Find the angle between ${V('v')} and ${V('a')}. Is the robot speeding up or slowing down?</li></ol>`,
+ rows:[['a',[N('vr',`${V('v')} = (`,-.5),N('vt',`) ${rh} + (`,2),{txt:`) ${th}`},N('vl',`|${V('v')}| =`,2.06,.02)]],
+  ['b',[N('ar',`${V('a')} = (`,-1),N('at',`) ${rh} + (`,-.5),{txt:`) ${th}`},N('al',`|${V('a')}| =`,1.12,.02)]],
+  ['c',[N('ang','angle (°) =',102.5,.6),SEL('sp','the robot is',"slow",[['fast','speeding up'],['slow','slowing down']])]]],
+ talk:`${V('v')} = −0.5 ${rh} + 2 ${th} m/s (green 1 inward, green 4), |${V('v')}| = 2.06 m/s. ${V('a')} = −${M('r')}${M('Ω')}² ${rh} − 2${M('c')}${M('Ω')} ${th} = −1 ${rh} − 0.5 ${th} m/s² (red 4 inward, red 2 backwards), |${V('a')}| = 1.12 m/s². The ${th} part is the term 2${D('r')}${D('θ')}, negative because ${D('r')} &lt; 0: half of it is the arm turning the robot's inward velocity, half is the transverse speed ${M('r')}${D('θ')} shrinking as ${M('r')} shrinks. For a robot crawling outward the same term points forward. ${V('v')} · ${V('a')} = −0.5 &lt; 0, angle 102.5°: obtuse, so the robot is slowing down.`},
+E5:{w:2,chk:`|${V('a')}| in m/s² + tilt in degrees ≈ 38.1`,t:'E5 · Spinning up',tag:'general circular motion · Gregory (2.16)–(2.17)',kit:['g4','r4','r3','r5'],
+ body:`<p>The centrifuge of P2 is now speeding up. As the pod passes ${M('θ')} = 90°, its speed is 2 m/s and increasing at ${D('v')} = 0.75 m/s².</p>
  <ol type="a"><li>Write ${V('a')} in terms of ${rh} and ${th}. Build it tip to tail from its two parts (red 4 and red 3), then check that the red 5 fits the result.</li>
  <li>Find |${V('a')}| and the angle by which ${V('a')} is tilted forward from the inward direction.</li>
  <li>Is the angle between ${V('v')} and ${V('a')} acute or obtuse? What changes if the centrifuge is slowing down?</li></ol>`,
  rows:[['a',[N('ar',`${V('a')} = (`,-1),N('at',`) ${rh} + (`,.75),{txt:`) ${th} m/s²`}]],['b',[N('al',`|${V('a')}| =`,1.25),N('tilt','tilt (°) =',36.9,.3)]],['c',[SEL('ac','angle',"acute",[['acute','acute'],['obtuse','obtuse']])]]],
  talk:`${V('a')} = −(${M('v')}²/${M('b')}) ${rh} + ${D('v')} ${th} = −1.00 ${rh} + 0.75 ${th} m/s². |${V('a')}| = 1.25 m/s² (a 3-4-5 triangle), tilted arctan 0.75 = 36.9° forward. ${V('v')} · ${V('a')} &gt; 0: acute, the speed increases. Slowing down flips the ${th} part and the angle becomes obtuse.`},
-P4:{chk:`|${V('v')}| + |${V('a')}| ≈ 3.18; angle ≈ 102.5°`,w:2,t:'P3 · The robot comes back',tag:'after Gregory, Example 2.6',kit:['g1','g4','g17','r4','r2','r20'],extra:[[4,1]],
- body:`<p>A maintenance robot crawls back towards the hub along a straight arm of the station. The arm turns at a constant rate and the robot crawls <em>inward</em> at a constant speed: ${M('r')} = ${M('r')}<sub>0</sub> − ${M('c')}${M('t')}, ${M('θ')} = ${M('Ω')}${M('t')}, with ${M('r')}<sub>0</sub> = 5 m, ${M('c')} = 0.5 m/s and ${M('Ω')} = 0.5 rad/s. At ${M('t')} = 2 s the robot is at ${M('r')} = 4 m, ${M('θ')} = 1 rad ≈ 57°, just short of the 60° ray (the small cross).</p>
- <ol type="a"><li>Build ${V('v')} at that point from its ${rh} and ${th} parts (green 1 and green 4), then lay the green √17 as the resultant. Find |${V('v')}|.</li>
- <li>Build ${V('a')} there from its parts (red 4 and red 2), then lay the red √20 as the resultant. Find |${V('a')}|. Both rates are constant, so where does the ${th} part come from, and why does it point backwards?</li>
- <li>Find the angle between ${V('v')} and ${V('a')}. Is the robot speeding up or slowing down?</li>
- <li><em>More, optional (E6).</em> The path is ${M('r')} = 5 − ${M('θ')}: mark it with the Marker every 30° and check that ${V('v')} is tangent to it. Then split ${V('a')} along and across ${V('v')}: ${V('a')} = ${D('v')} ${tth} + (${M('v')}²/${M('ρ')}) ${nh}. Find ${D('v')}, the normal part and the radius of curvature ${M('ρ')}.</li></ol>`,
- rows:[['a',[N('vr',`${V('v')} = (`,-.5),N('vt',`) ${rh} + (`,2),{txt:`) ${th}`},N('vl',`|${V('v')}| =`,2.06,.02)]],
-  ['b',[N('ar',`${V('a')} = (`,-1),N('at',`) ${rh} + (`,-.5),{txt:`) ${th}`},N('al',`|${V('a')}| =`,1.12,.02)]],
-  ['c',[N('ang','angle (°) =',102.5,.6),SEL('sp','the robot is',"slow",[['fast','speeding up'],['slow','slowing down']])]],
-  ['d',[{...N('vd',`${D('v')} =`,-.24,.011),opt:1},{...N('an','normal =',1.09,.011),opt:1},{...N('rho',`${M('ρ')} (m) =`,3.9,.1),opt:1}]]],
- talk:`${V('v')} = −0.5 ${rh} + 2 ${th} m/s (green 1 inward, green 4), |${V('v')}| = 2.06 m/s. ${V('a')} = −${M('r')}${M('Ω')}² ${rh} − 2${M('c')}${M('Ω')} ${th} = −1 ${rh} − 0.5 ${th} m/s² (red 4 inward, red 2 backwards), |${V('a')}| = 1.12 m/s². The ${th} part is the term 2${D('r')}${D('θ')}, negative because ${D('r')} &lt; 0: half of it is the arm turning the robot's inward velocity, half is the transverse speed ${M('r')}${D('θ')} shrinking as ${M('r')} shrinks. For a robot crawling outward the same term points forward. ${V('v')} · ${V('a')} = −0.5 &lt; 0, angle 102.5°: obtuse, so the robot is slowing down. More: ${D('v')} = −0.24 m/s², normal part 1.09 m/s², ${M('ρ')} = 4.25/1.09 = 3.9 m.`},
-P5:{w:2,chk:`fastest speed in m/s + distance of the rest point from the centre in m = 5`,t:'E5 · The drifting station',tag:'Lecture 4',kit:['g4','g2','out'],
+E6:{w:2,chk:`fastest speed in m/s + distance of the rest point from the centre in m = 5`,t:'E6 · The drifting station',tag:'Lecture 4',kit:['g4','g2','out'],
  body:`<p>A station of radius 4 m spins counter-clockwise at ${M('ω')} = 0.5 rad/s (token ${OUT} at the centre) and drifts as a whole with ${V('V')} = 1 m/s ${ih}. The velocity of a point of the station at position ${V('r')} from the centre is ${V('V')} + ${V('ω')} × ${V('r')}.</p>
  <ol type="a"><li>Build the velocity of the rim points at ${M('θ')} = 0°, 90°, 180°, 270°: a green 4 for ${V('ω')} × ${V('r')}, then a green 2 for ${V('V')}, tip to tail. Give the four speeds. Which point moves fastest? Which one moves backwards?</li>
  <li>Find the point of the station that is momentarily at rest.</li></ol>`,
  rows:[['a',[N('s0','speeds (m/s): 0°',2.24,.02),N('s90','90°',1),N('s180','180°',2.24,.02),N('s270','270°',3)]],
   ['',[SEL('fast','fastest at',"270",[['0','0°'],['90','90°'],['180','180°'],['270','270°']]),SEL('back','backwards at',"90",[['0','0°'],['90','90°'],['180','180°'],['270','270°']])]],
   ['b',[N('rr','at rest: r (m) =',2),N('rt','θ (°) =',90)]]],
- talk:`${V('ω')} × ${V('r')} = ${M('r')}${M('ω')} ${th} = 2 ${th} m/s on the rim. Rim velocities: ${ih} + 2${jh} (2.24 m/s), −${ih} (1 m/s, backwards), ${ih} − 2${jh} (2.24 m/s), 3${ih} (3 m/s, fastest). The point at rest has ${V('ω')} × ${V('r')} = −${V('V')}: ${M('r')} = 2 m at 90°, the instantaneous centre of rotation.`}
+ talk:`${V('ω')} × ${V('r')} = ${M('r')}${M('ω')} ${th} = 2 ${th} m/s on the rim. Rim velocities: ${ih} + 2${jh} (2.24 m/s), −${ih} (1 m/s, backwards), ${ih} − 2${jh} (2.24 m/s), 3${ih} (3 m/s, fastest). The point at rest has ${V('ω')} × ${V('r')} = −${V('V')}: ${M('r')} = 2 m at 90°, the instantaneous centre of rotation.`},
+E7:{w:2,chk:`normal part in m/s² + ${M('ρ')} in m ≈ 4.98`,t:"E7 · The robot's path",tag:'continues P3 · Gregory §1.7',kit:['g17','r20'],extra:[[4,1]],
+ body:`<p>The robot of P3 again: ${M('r')} = 5 − 0.5${M('t')}, ${M('θ')} = 0.5${M('t')}. At ${M('t')} = 2 s it is at the small cross, with ${V('v')} = −0.5 ${rh} + 2 ${th} m/s (green √17) and ${V('a')} = −1 ${rh} − 0.5 ${th} m/s² (red √20).</p>
+ <ol type="a"><li>Show that the robot follows ${M('r')} = 5 − ${M('θ')} (${M('r')} in m, ${M('θ')} in rad). Mark the path with the Marker every 30° from ${M('θ')} = 0 to 270° and join the points: a spiral that winds inward. Is your green √17 tangent to it?</li>
+ <li>Split ${V('a')} into a part along ${V('v')} and a part perpendicular to it: ${V('a')} = ${D('v')} ${tth} + (${M('v')}²/${M('ρ')}) ${nh}. Find ${D('v')}, the normal part, and the radius of curvature ${M('ρ')} of the spiral at the robot's position.</li></ol>`,
+ rows:[['a',[N('r90',`${M('r')} at 90° (m) =`,3.43,.02),N('r180',`at 180° =`,1.86,.02),SEL('tan','green √17 tangent?',"yes",[['yes','yes'],['no','no']])]],
+  ['b',[N('vd',`${D('v')} =`,-.24,.011),N('an','normal =',1.09,.011),N('rho',`${M('ρ')} (m) =`,3.9,.1)]]],
+ talk:`${M('t')} = 2${M('θ')}, so ${M('r')} = 5 − ${M('θ')}. Points: 0°: 5.00; 30°: 4.48; 60°: 3.95; 90°: 3.43; 120°: 2.91; 150°: 2.38; 180°: 1.86; 210°: 1.33; 240°: 0.81; 270°: 0.29 m. The velocity is tangent to the spiral. ${D('v')} = ${V('v')} · ${V('a')}/|${V('v')}| = −0.24 m/s²; normal part √(1.25 − 0.059) = 1.09 m/s²; ${M('ρ')} = 4.25/1.09 = 3.9 m.`}
 };
-const ORDER={1:['M1','M3','M4','M2','M5','M6'],2:['P1','P2','P4','P3','P5']};   // keys are the version-1 ids; titles carry the current numbers
+const ORDER={1:['M1','M2','M3','M4','E1','E2','E3','E4'],2:['P1','P2','P3','E5','E6','E7']};
 
 // ---------- state ----------
-let S={mis:'M1',ans:{},done:{},shown:{},checks:{},boards:{},zoom:1,ruler:false,geo:4};
+let S={mis:'M1',ans:{},done:{},shown:{},checks:{},boards:{},zoom:1,ruler:false,geo:5};
 const KEY='vector-magnets-v3';   // versions 1 and 2 (frozen, in v1/ and v2/) keep their own saved progress under 'vector-magnets-v1' and 'vector-magnets-v2'
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(d){
   let o=d&&d.mis?d:null;
   if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){o=null}}
-  if(o&&MIS[o.mis]){if(!(o.geo>=2)){for(const k in (o.boards||{}))if(MIS[k]&&MIS[k].w===2)delete o.boards[k];o.geo=2}
-    if(o.geo<3){for(const k of ['P1','P4']){if(o.done)delete o.done[k];if(o.boards)delete o.boards[k]}for(const k in (o.ans||{}))if(k.startsWith('P4_'))delete o.ans[k];o.geo=3}
-    if(o.geo<4){for(const k in (o.boards||{}))if(MIS[k]&&MIS[k].w===2)delete o.boards[k];o.geo=4}   /* the workspace moved */ S=Object.assign(S,o)}
+  if(o&&o.geo>=5&&MIS[o.mis])S=Object.assign(S,o);   // progress saved by an older page (other mission numbers) is not carried over
+  else if(o){if(o.zoom)S.zoom=o.zoom;S.ruler=!!o.ruler}
 }
 const bd=()=>S.boards[S.mis]||(S.boards[S.mis]={items:[],marks:[],seq:1});
 const week=()=>MIS[S.mis].w;
+const geom=()=>MIS[S.mis].sheet||(MIS[S.mis].w===1?'cart':'polar');   // which grid sheet is on the board
 let sel=null, draw=false, drag=null;
 
 // ---------- geometry ----------
-const PX=40, SH=.14, HW=.26, WC=[7.7,-2];           // shaft, head half-widths (grid units); workspace centre
-const VB={1:[-5.2,9.2,-3.4,7.4],2:[-4.7,15.3,-5.95,5.95]};
-const SHEET={1:[-3,7,-2,6],2:[-4.05,4.05,-5.3,5.3]};   // the letter-size grid sheets of the printed kit
+const PX=40, WC=[7.7,-2], Q3=Math.sqrt(3)/2;       // pixels per grid unit; workspace centre
+const VB={cart:[-5.2,9.2,-3.4,7.4],polar:[-4.7,15.3,-5.95,5.95],hex:[-6.3,6.3,-4.6,5.7]};
+const SHEET={cart:[-3,7,-2,6],polar:[-4.05,4.05,-5.3,5.3],hex:[-5.2,5.2,-3.95,3.95]};   // the letter-size grid sheets of the printed kit
 const X=x=>(x*PX).toFixed(1), Y=y=>(-y*PX).toFixed(1);
-const inWS=p=>week()===2&&p[0]>4.5;
+const inWS=p=>geom()==='polar'&&p[0]>4.5;
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function gridPoint(p){
-  if(week()===1)return [Math.round(p[0]),Math.round(p[1])];
+  const g=geom();
+  if(g==='cart')return [Math.round(p[0]),Math.round(p[1])];
+  if(g==='hex'){let best=p,bv=9;const j0=Math.round(p[1]/(Q3/2));          // triangular grid, half units
+    for(const j of [j0-1,j0,j0+1]){const i=Math.round((p[0]-.25*j)/.5),c=[.5*i+.25*j,Q3/2*j],d=dist(p,c);if(d<bv){bv=d;best=c}}
+    return best}
   if(inWS(p))return [WC[0]+Math.round((p[0]-WC[0])*2)/2,WC[1]+Math.round((p[1]-WC[1])*2)/2];
   const r=Math.round(Math.hypot(p[0],p[1])*2)/2, a=Math.round(Math.atan2(p[1],p[0])/(Math.PI/12))*Math.PI/12;
   return [r*Math.cos(a),r*Math.sin(a)];
@@ -326,13 +358,13 @@ function snapAngle(m,a){
   const step=Math.PI/12, tolA=3*Math.PI/180;          // 2: directions every 15 degrees, absolute and relative to the local radius
   let cands=[Math.round(a/step)*step];
   for(const o of bd().items){if(o.id===m.id||KINDS[o.k].tok)continue;cands.unshift(o.a+Math.round((a-o.a)/(Math.PI/2))*Math.PI/2)}   // parallel or perpendicular to another arrow
-  if(week()===2&&!inWS([m.x,m.y])&&Math.hypot(m.x,m.y)>.05){const loc=Math.atan2(m.y,m.x);cands.unshift(loc+Math.round((a-loc)/step)*step)}
+  if(geom()==='polar'&&!inWS([m.x,m.y])&&Math.hypot(m.x,m.y)>.05){const loc=Math.atan2(m.y,m.x);cands.unshift(loc+Math.round((a-loc)/step)*step)}
   for(const c of cands){let d=Math.abs(((a-c+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);if(d<tolA)return c}
   return a;
 }
 function markSnap(p){
   const s=snap(p,null,.22);if(s)return s;
-  if(week()===2&&!inWS(p)){const r=Math.hypot(p[0],p[1]),a=Math.atan2(p[1],p[0]),c=Math.round(a/(Math.PI/12))*Math.PI/12;
+  if(geom()==='polar'&&!inWS(p)){const r=Math.hypot(p[0],p[1]),a=Math.atan2(p[1],p[0]),c=Math.round(a/(Math.PI/12))*Math.PI/12;
     if(Math.abs(a-c)<2.5*Math.PI/180)return [r*Math.cos(c),r*Math.sin(c)]}
   return p;
 }
@@ -340,7 +372,7 @@ function markSnap(p){
 // ---------- drawing ----------
 const svg=document.getElementById('bd'), gGrid=document.getElementById('grid'), gItems=document.getElementById('items');
 function drawGrid(){
-  const w=week(),[x0,x1,y0,y1]=VB[w];let h='';
+  const g=geom(),[x0,x1,y0,y1]=VB[g];let h='';
   svg.setAttribute('viewBox',`${x0*PX} ${-y1*PX} ${(x1-x0)*PX} ${(y1-y0)*PX}`);
   const ln=(a,b,c,d,st,sw)=>`<line x1="${X(a)}" y1="${Y(b)}" x2="${X(c)}" y2="${Y(d)}" stroke="${st}" stroke-width="${sw}"/>`;
   const tx=(x,y,s,o='')=>`<text x="${X(x)}" y="${Y(y)}" font-size="12" fill="#1f3a5f" font-family="sans-serif" ${o}>${s}</text>`;
@@ -356,9 +388,21 @@ function drawGrid(){
       h+=tx(ox-.12,oy-.36,'O','text-anchor="end" font-style="italic" font-size="14"')+tx(xb-.25,oy+.2,'x','font-style="italic" font-size="15"')+tx(ox+.12,yb-.35,'y','font-style="italic" font-size="15"')}
   };
   h+=`<rect x="${x0*PX}" y="${-y1*PX}" width="${(x1-x0)*PX}" height="${(y1-y0)*PX}" fill="#eceff3"/>`;   // the magnetic board
-  if(w===1)cart(-3,7,-2,6,0,0,true);
+  if(g==='cart')cart(-3,7,-2,6,0,0,true);
+  else if(g==='hex'){                                   // the hexagon mat of M1: side 3 units on a triangular grid
+    const [sa,sb,sc,sd]=SHEET.hex;
+    h+=sheet(sa,sb,sc,sd)+`<clipPath id="hc"><rect x="${X(sa)}" y="${Y(sd)}" width="${(sb-sa)*PX}" height="${(sd-sc)*PX}"/></clipPath><g clip-path="url(#hc)">`;
+    for(const maj of [false,true])for(let k=-18;k<=18;k++){if((k%2===0)!==maj)continue;const st=maj?'#b9c3d1':'#e3e8ef',sw=maj?1:.6,y=k*.5*Q3,x=k*.5;
+      h+=ln(-6,y,6,y,st,sw)+ln(x-3,-6*Q3,x+3,6*Q3,st,sw)+ln(x+3,-6*Q3,x-3,6*Q3,st,sw)}
+    h+='</g>';
+    const cs=[0,1,2,3,4,5].map(i=>[3*Math.cos(i*Math.PI/3),3*Math.sin(i*Math.PI/3)]);
+    h+=`<polygon points="${cs.map(c=>X(c[0])+','+Y(c[1])).join(' ')}" fill="none" stroke="#1f3a5f" stroke-width="2.4" stroke-linejoin="round"/>`;
+    cs.forEach((c,i)=>{const lx=c[0]*3.44/3,ly=c[1]*3.44/3;
+      h+=`<circle cx="${X(c[0])}" cy="${Y(c[1])}" r="4" fill="#1f3a5f"/><rect x="${X(lx)-10}" y="${+Y(ly)-11}" width="20" height="22" fill="#ffffff"/>`+tx(lx,ly-.15,'ABCDEF'[i],'text-anchor="middle" font-style="italic" font-size="18"')});
+    h+=`<circle cx="0" cy="0" r="4" fill="#1f3a5f"/><rect x="${X(-.42)}" y="${Y(-.12)}" width="16" height="17" fill="#ffffff"/>`+tx(-.14,-.46,'O','text-anchor="end" font-style="italic" font-size="15"');
+  }
   else{
-    const [sa,sb,sc,sd]=SHEET[2];
+    const [sa,sb,sc,sd]=SHEET.polar;
     h+=sheet(sa,sb,sc,sd)+`<clipPath id="pc"><rect x="${X(sa)}" y="${Y(sd)}" width="${(sb-sa)*PX}" height="${(sd-sc)*PX}"/></clipPath><g clip-path="url(#pc)">`;
     for(let r=.5;r<=6.5;r+=.5)h+=`<circle cx="0" cy="0" r="${r*PX}" fill="none" stroke="${r%1?'#e3e8ef':'#b9c3d1'}" stroke-width="${r%1?.6:1}"/>`;
     for(let a=0;a<360;a+=15){const t=a*Math.PI/180;h+=ln(0,0,7*Math.cos(t),7*Math.sin(t),a%30?'#dde3ec':'#aeb9c9',a%30?.7:1)}
@@ -370,15 +414,21 @@ function drawGrid(){
     h+=tx(-.14,-.36,'O','text-anchor="end" font-style="italic" font-size="14"');
     cart(WC[0]-3,WC[0]+7,WC[1]-2,WC[1]+6,WC[0],WC[1],true);   // the Week 1 Cartesian sheet, used as the workspace
     h+=tx(WC[0]+2,WC[1]+6.2,'Workspace: the Week 1 sheet, tails together at its origin','text-anchor="middle" font-weight="700" font-size="13"');
-    h+=tx(4.75,-4.75,'Scales (1 grid unit):','font-weight="700"')+`<text x="${X(7.4)}" y="${Y(-4.75)}" font-size="12" font-family="sans-serif" fill="${COL.blue}">position 1 m</text><text x="${X(9.3)}" y="${Y(-4.75)}" font-size="12" font-family="sans-serif" fill="${COL.green}">velocity 0.5 m/s</text><text x="${X(11.4)}" y="${Y(-4.75)}" font-size="12" font-family="sans-serif" fill="${COL.red}">acceleration 0.25 m/s²</text>`;
+    h+=tx(4.75,-4.75,'Scales (1 grid unit):','font-weight="700"')+`<text x="${X(7.75)}" y="${Y(-4.75)}" font-size="12" font-family="sans-serif" fill="${COL.blue}">position 1 m</text><text x="${X(9.6)}" y="${Y(-4.75)}" font-size="12" font-family="sans-serif" fill="${COL.green}">velocity 0.5 m/s</text><text x="${X(11.75)}" y="${Y(-4.75)}" font-size="12" font-family="sans-serif" fill="${COL.red}">acceleration 0.25 m/s²</text>`;
     for(const e of (MIS[S.mis].extra||[])){const x=e[0]*Math.cos(e[1]),y=e[0]*Math.sin(e[1]);h+=ln(x-.12,y-.12,x+.12,y+.12,'#b8891a',2)+ln(x-.12,y+.12,x+.12,y-.12,'#b8891a',2)}
   }
   gGrid.innerHTML=h;
   svg.style.width=(S.zoom*100)+'%';
 }
+function outline(L){   // local points: tail point at (0,0), tip at (L,0)
+  const big=L>=2-1e-9, d2=big?.76:.46, d1=big?.68:.40, hw=big?.44:.28, s=big?.18:.16, r=big?.06:.056, p=[];
+  for(const a of [90,60,30,0,-30,-60,-90]){const t=a*Math.PI/180;p.push([r-r*Math.cos(t),-r*Math.sin(t)])}   // rounded tail
+  p.push([L-d1,s],[L-d2,hw],[L,0],[L-d2,-hw],[L-d1,-s]);                                                // shaft widens to a broad head
+  return p;
+}
 function arrowPts(m){
-  const L=KINDS[m.k].L,hl=L>=1.2?.44:.38,c=Math.cos(m.a),s=Math.sin(m.a);
-  return [[0,-SH],[L-hl,-SH],[L-hl,-HW],[L,0],[L-hl,HW],[L-hl,SH],[0,SH]].map(([u,v])=>X(m.x+u*c-v*s)+','+Y(m.y+u*s+v*c)).join(' ');
+  const c=Math.cos(m.a),s=Math.sin(m.a);
+  return outline(KINDS[m.k].L).map(([u,v])=>X(m.x+u*c-v*s)+','+Y(m.y+u*s+v*c)).join(' ');
 }
 function drawItems(){
   const b=bd();let h='';
@@ -462,14 +512,15 @@ function tray(){
   const b=bd(),kit=MIS[S.mis].kit,A=document.getElementById('chipsA'),B=document.getElementById('chipsB');A.innerHTML='';B.innerHTML='';
   for(const k in KINDS){const K=KINDS[k],left=K.n-b.items.filter(m=>m.k===k).length;
     const bt=document.createElement('button');bt.type='button';bt.className='chip';bt.disabled=left<=0;
-    bt.innerHTML=(K.tok?`<span class="m u">${K.lab}</span>`:`<svg width="${(K.L*12+2).toFixed(0)}" height="12" aria-hidden="true"><polygon points="0,3.5 ${(K.L*12-6).toFixed(1)},3.5 ${(K.L*12-6).toFixed(1)},0 ${(K.L*12).toFixed(1)},6 ${(K.L*12-6).toFixed(1)},12 ${(K.L*12-6).toFixed(1)},8.5 0,8.5" fill="${COL[K.c]}"/></svg><span>${K.c} ${K.lab}</span>`)+`<small>× ${left}</small>`;
+    bt.innerHTML=(K.tok?`<span class="m u">${K.lab}</span>`:`<svg width="${(K.L*12+2).toFixed(0)}" height="12" aria-hidden="true"><polygon points="${outline(K.L).map(([u,v])=>(u*12+1).toFixed(1)+','+(6-v*12).toFixed(1)).join(' ')}" fill="${COL[K.c]}"/></svg><span>${K.c} ${K.lab}</span>`)+`<small>× ${left}</small>`;
     bt.addEventListener('click',()=>addMag(k));(kit.includes(k)?A:B).appendChild(bt)}
 }
 function addMag(k){
-  const b=bd(),n=b.items.length%6,w=week();
+  const b=bd(),n=b.items.length%6,w=week(),hx=geom()==='hex';
   const m={id:b.seq++,k,a:0,x:w===1?-2.6+n*.2:4.75+n*.2,y:w===1?7.0-n*.14:5.2-n*.12};
   if(w===1&&KINDS[k].L<1.2){m.x=7.6;m.y=5.6-n*.5}
   if(KINDS[k].tok){m.x=(w===1?7.8:5.2)+((n%3)*.75);m.y=w===1?-1.2:-5.4}
+  if(hx){m.x=-5.9+n*.2;m.y=5.25-n*.14;if(KINDS[k].tok){m.x=4.2+(n%3)*.75;m.y=4.8}}
   b.items.push(m);sel={id:m.id};save();tray();drawItems();
 }
 
