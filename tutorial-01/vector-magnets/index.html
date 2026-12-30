@@ -51,7 +51,7 @@ header p{margin:0;color:var(--muted);font-size:13px}
 <header>
   <div>
     <h1>Vector Magnets</h1>
-    <p>PHYS 2500 · Tutorials 1 and 2 · M and P are the three tutorial missions of each week; E missions are extra practice</p>
+    <p>PHYS 2500 · Tutorials 1 and 2 · version 3, being updated: the missions shown here are still those of version 2</p>
   </div>
   <div class="weeks" role="group" aria-label="Week">
     <button id="wk1" type="button">Week 1 · Cartesian</button>
@@ -276,7 +276,7 @@ const ORDER={1:['M1','M3','M4','M2','M5','M6'],2:['P1','P2','P4','P3','P5']};   
 
 // ---------- state ----------
 let S={mis:'M1',ans:{},done:{},shown:{},checks:{},boards:{},zoom:1,ruler:false,geo:4};
-const KEY='vector-magnets-v2';   // version 1 keeps its own saved progress under 'vector-magnets-v1'
+const KEY='vector-magnets-v3';   // versions 1 and 2 (frozen, in v1/ and v2/) keep their own saved progress under 'vector-magnets-v1' and 'vector-magnets-v2'
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(d){
   let o=d&&d.mis?d:null;
