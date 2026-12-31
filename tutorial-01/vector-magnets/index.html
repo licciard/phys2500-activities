@@ -150,7 +150,7 @@ form#ans{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;disp
   </article>
   <details class="how">
     <summary>How the board works</summary>
-    <p>Tap a magnet in the tray to put it on the board. Drag an arrow by its body to move it; drag the gold ring at its tip to turn it. Tails and tips snap to grid points and to the ends of other arrows, so arrows chain tip to tail. The Marker draws an arrow when you drag and a point when you tap. On an arrow, the tail is the rounded end and the tip is the point; its length runs from one to the other. The board is the classroom kit: a letter-size grid sheet on a magnetic board (the hexagon mat for M1), so arrows can hang off the sheet. Read lengths and components from the grid; the Ruler button measures the selected arrow, as a ruler and protractor would. Colours: blue position, green velocity, red acceleration, orange unit vector, black axis or strut. A magnet is a free vector: use it for any vector of that length.</p>
+    <p>Tap a magnet in the tray to put it on the board. Drag an arrow by its body to move it; drag the gold ring at its tip to turn it. Tails and tips snap to grid points and to the ends of other arrows, so arrows chain tip to tail. The Marker draws an arrow when you drag and a point when you tap. On an arrow, the tail is the rounded end and the tip is the point; its length runs from one to the other. The board is the classroom kit: a letter-size grid sheet on a magnetic board (the hexagon mat for M1), so arrows can hang off the sheet. Read lengths and components from the grid; the Ruler button measures the selected arrow, as a ruler and protractor would. Colours: blue position, green velocity, red acceleration, orange unit vector, black axis or strut. The yellow magnets are the named basis vectors: unit vectors like the orange ones, with their names on them. A magnet is a free vector: use it for any vector of that length.</p>
   </details>
   <div class="report">
     <button id="bRep" type="button">Copy my progress report</button>
@@ -171,7 +171,7 @@ const fix=s=>s;
 const OUT='<span class="m u">⊙</span>',INN='<span class="m u">⊗</span>';
 
 // ---------- the kit (same as the printed cut sheet) ----------
-const COL={blue:'#1F6FB2',green:'#2E8B3E',red:'#C0392B',orange:'#E07B00',black:'#111111'};
+const COL={blue:'#1F6FB2',green:'#2E8B3E',red:'#C0392B',orange:'#E07B00',black:'#111111',yellow:'#F4C20D'};
 const KINDS={
  k32:{c:'black',L:Math.sqrt(32),lab:'√32',n:1}, k17:{c:'black',L:Math.sqrt(17),lab:'√17',n:1}, k5:{c:'black',L:5,lab:'5',n:1},
  b34:{c:'blue',L:Math.sqrt(34),lab:'√34',n:1}, b17:{c:'blue',L:Math.sqrt(17),lab:'√17',n:1}, b13:{c:'blue',L:Math.sqrt(13),lab:'√13',n:1}, b10:{c:'blue',L:Math.sqrt(10),lab:'√10',n:1},
@@ -180,7 +180,8 @@ const KINDS={
  g2:{c:'green',L:2,lab:'2',n:4}, gr2:{c:'green',L:Math.SQRT2,lab:'√2',n:2}, g1:{c:'green',L:1,lab:'1',n:1},
  r5:{c:'red',L:5,lab:'5',n:1}, r20:{c:'red',L:Math.sqrt(20),lab:'√20',n:1}, r4:{c:'red',L:4,lab:'4',n:2}, r3:{c:'red',L:3,lab:'3',n:1}, r2:{c:'red',L:2,lab:'2',n:1},
  o1:{c:'orange',L:1,lab:'1',n:9},
- out:{tok:1,lab:'⊙ out',n:2}, inn:{tok:1,lab:'⊗ in',n:1}
+ ei:{c:'yellow',L:1,lab:'î',nm:'î',n:1}, ej:{c:'yellow',L:1,lab:'ĵ',nm:'ĵ',n:1}, er:{c:'yellow',L:1,lab:'r̂',nm:'r̂',n:1}, et:{c:'yellow',L:1,lab:'θ̂',nm:'θ̂',n:1},   // the named basis set: unit vectors with their names on them
+ out:{tok:1,lab:'⊙ out',n:2}, inn:{tok:1,lab:'⊗ in',n:1}, ek:{tok:1,lab:'k̂ (out)',n:1}
 };
 
 // ---------- missions ----------
@@ -199,9 +200,9 @@ M1:{w:1,sheet:'hex',chk:`|${V('c')} − ${V('a')}| ≈ 5.20 (in m)`,t:'M1 · The
   ['',[N('fa',`${V('f')} = (`,1),N('fb',`) ${V('a')} + (`,-1),{txt:`) ${V('b')}`}]],
   ['c',[N('ga',`${V('c')} − ${V('a')} = (`,-2),N('gb',`) ${V('a')} + (`,1),{txt:`) ${V('b')}`},N('gl','length (m) =',5.2,.03)]]],
  talk:`The hexagon is six equilateral triangles, so its side equals the distance from the centre to a corner: one magnet fits every side and every line from ${M('O')} to a corner. A third magnet from ${M('B')}, parallel to ${V('a')} reversed, lands on ${M('C')}: ${V('c')} = ${V('b')} − ${V('a')} (${M('OABC')} is a rhombus). ${V('d')} = −${V('a')}, ${V('e')} = −${V('b')}, and from ${M('A')} a magnet parallel to ${V('b')} reversed lands on ${M('F')}: ${V('f')} = ${V('a')} − ${V('b')}. The six position vectors add to zero. ${V('c')} − ${V('a')} = ${V('b')} − 2${V('a')}; with ${V('a')} · ${V('b')} = 4.5, |${V('b')} − 2${V('a')}|² = 9 − 18 + 36 = 27, so the length is 3√3 = 5.20 m.`},
-M2:{w:1,chk:`${V('a')} · ${V('b')} + ${V('b')} · ${V('c')} + ${V('c')} · ${V('a')} = −9`,t:'M2 · The antenna frame',tag:'perpendicular vectors, scalar product · Tutorial List 1, Problem 2',kit:['k32','k17','k5','b17','b3','b2','o1','out'],
+M2:{w:1,chk:`${V('a')} · ${V('b')} + ${V('b')} · ${V('c')} + ${V('c')} · ${V('a')} = −9`,t:'M2 · The antenna frame',tag:'perpendicular vectors, scalar product · Tutorial List 1, Problem 2',kit:['k32','k17','k5','b17','b3','b2','ei','ej','ek'],
  body:`<p>Back on the Cartesian grid. Three struts join the points ${M('A')} (4, −1), ${M('B')} (0, 3) and ${M('C')} (−1, −1) into a triangular antenna frame around the airlock ${M('O')} (1 unit = 1 m); ${V('a')}, ${V('b')}, ${V('c')} are the position vectors of ${M('A')}, ${M('B')}, ${M('C')}. The black √32, √17 and 5 are the struts ${M('AB')}, ${M('BC')}, ${M('CA')}.</p>
- <p><strong>First, the basis.</strong> Put two orange arrows at ${M('O')} as ${ih} and ${jh}, and a ${OUT} token as ${kh}. Slide all three to the point (3, 2), without turning them. Did anything change? Then put them aside.</p>
+ <p><strong>First, the basis.</strong> Put the yellow ${ih} and ${jh} at ${M('O')}, with the yellow token ${kh}. Slide all three to the point (3, 2), without turning them. Did anything change? Then put them aside.</p>
  <ol type="a"><li>Build the frame with the three struts. Lay the blue √17 from ${M('O')} to ${M('A')} and a blue 3 from ${M('O')} to ${M('B')}. Is ${V('a')} perpendicular to the strut ${M('BC')}? Is ${V('b')} perpendicular to the strut ${M('CA')}? On the board, count the squares each arrow crosses; on paper, compute ${V('a')} · (${V('c')} − ${V('b')}) and ${V('b')} · (${V('a')} − ${V('c')}).</li>
  <li>So ${M('O')} is where the perpendiculars from ${M('A')} and from ${M('B')} to the opposite struts meet. Now lay the blue √2 from ${M('O')} to ${M('C')}. Nobody arranged this one: is ${V('c')} perpendicular to the strut ${M('AB')}?</li>
  <li>Compute ${V('a')} · ${V('b')}, ${V('b')} · ${V('c')} and ${V('c')} · ${V('a')}. What do you notice? Which equalities did (a) give you, and what does the remaining one say about ${V('c')}?</li></ol>`,
@@ -255,9 +256,9 @@ E4:{w:1,chk:`|${V('v')}(1)| + |d${V('v')}/d${M('t')}| ≈ 4.83`,t:'E4 · Velocit
  rows:[['b',[N('v1x',`${V('v')}(1) = (`,2),N('v1y',',',-2),N('v1l',`|${V('v')}(1)| =`,2.83,.02)]],
   ['c',[N('tx',`${tth} = (`,.707,.01),N('ty',',',-.707,.01)]],['',[N('ax',`d${V('v')}/d${M('t')} = (`,0),N('ay',',',-2)]]],
  talk:`Points (0, 4), (2, 3), (4, 0). ${V('v')}(${M('t')}) = 2${ih} − 2${M('t')}${jh}, so ${V('v')}(1) = 2${ih} − 2${jh}, of length 2√2 = 2.83 m/s. It lies between the two averages and is tangent to the path. Here it also equals the average over the whole 2 s, because ${V('r')} is quadratic in ${M('t')}; in general the two agree only in the limit of a short interval. ${tth} = (${ih} − ${jh})/√2 and d${V('v')}/d${M('t')} = −2${jh} m/s², constant: the path is a parabola.`},
-P1:{chk:`sum of the six components of ${ih} in (b) ≈ −1.37`,w:2,t:'P1 · A basis that moves',tag:'polar unit vectors · Gregory §2.3',kit:['o1'],
- body:`<ol type="a"><li>Place orange arrows as ${rh} and ${th} at the three points (${M('r')}, ${M('θ')}) = (3, 0°), (3, 90°) and (4, 150°), tails on the points. Do ${rh} and ${th} change if you slide them out along a ray? Round a ring?</li>
- <li>Move one more orange arrow, as ${ih}, to each point in turn. Estimate its components along ${rh} and ${th} there, then compute them from ${ih} = cos ${M('θ')} ${rh} − sin ${M('θ')} ${th}.</li>
+P1:{chk:`sum of the six components of ${ih} in (b) ≈ −1.37`,w:2,t:'P1 · A basis that moves',tag:'polar unit vectors · Gregory §2.3',kit:['er','et','ei','o1'],
+ body:`<ol type="a"><li>Place the yellow ${rh} and ${th} at (${M('r')}, ${M('θ')}) = (3, 0°), and orange arrows as ${rh} and ${th} at (3, 90°) and (4, 150°), tails on the points. Do ${rh} and ${th} change if you slide them out along a ray? Round a ring?</li>
+ <li>Move the yellow ${ih} to each point in turn. Estimate its components along ${rh} and ${th} there, then compute them from ${ih} = cos ${M('θ')} ${rh} − sin ${M('θ')} ${th}.</li>
  <li>Take two orange arrows to the workspace (last week's Cartesian sheet, beside the polar grid), tails together at its origin: one as ${rh} at 0°, one as ${rh} at 30°. Measure the gap between the two tips in grid units (draw it with the Marker and turn the Ruler on) and compare it with Δ${M('θ')} in radians. Which unit vector does the gap point along? You have just built d${rh}/d${M('θ')}.</li></ol>`,
  rows:[['b',[N('a0','0°: (',1,.02),N('b0',',',0,.02)]],['',[N('a90','90°: (',0,.02),N('b90',',',-1,.02)]],
   ['',[N('a150','150°: (',-.866,.02),N('b150',',',-.5,.02)]],
@@ -443,6 +444,11 @@ function arrowPts(m){
   const c=Math.cos(m.a),s=Math.sin(m.a);
   return outline(KINDS[m.k].L).map(([u,v])=>X(m.x+u*c-v*s)+','+Y(m.y+u*s+v*c)).join(' ');
 }
+function nameOn(m,K){   // the name printed on a yellow basis arrow, turned with it (kept the right way up)
+  if(!K.nm)return '';
+  const px=+X(m.x+.39*Math.cos(m.a)),py=+Y(m.y+.39*Math.sin(m.a));let d=-m.a*180/Math.PI;if(Math.cos(m.a)<-1e-9)d+=180;
+  return `<text x="${px}" y="${py+4.5}" transform="rotate(${d.toFixed(1)} ${px} ${py})" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="13" fill="#1f3a5f" pointer-events="none">${K.nm}</text>`;
+}
 function drawItems(){
   const b=bd();let h='';
   for(const k of b.marks){
@@ -453,10 +459,11 @@ function drawItems(){
   }
   for(const m of b.items){
     const K=KINDS[m.k],on=sel&&sel.id===m.id;
+    if(m.k==='ek'){h+=`<g class="grab" data-id="${m.id}"><circle cx="${X(m.x)}" cy="${Y(m.y)}" r="15" fill="${COL.yellow}" stroke="${on?'#b8891a':'#1f3a5f'}" stroke-width="2.5"/><circle cx="${X(m.x)}" cy="${+Y(m.y)-6}" r="2.8" fill="#1f3a5f"/><text x="${X(m.x)}" y="${+Y(m.y)+10}" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="14" fill="#1f3a5f" pointer-events="none">k̂</text></g>`;continue}
     if(K.tok){h+=`<g class="grab" data-id="${m.id}"><circle cx="${X(m.x)}" cy="${Y(m.y)}" r="13" fill="#fff" stroke="${on?'#b8891a':'#111'}" stroke-width="3"/>`+
       (m.k==='out'?`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="3.5" fill="#111"/>`:`<path d="M${X(m.x-.2)} ${Y(m.y-.2)}L${X(m.x+.2)} ${Y(m.y+.2)}M${X(m.x-.2)} ${Y(m.y+.2)}L${X(m.x+.2)} ${Y(m.y-.2)}" stroke="#111" stroke-width="3"/>`)+'</g>';continue}
     const t=tip(m);
-    h+=`<g class="grab" data-id="${m.id}"><line x1="${X(m.x)}" y1="${Y(m.y)}" x2="${X(t[0])}" y2="${Y(t[1])}" stroke="transparent" stroke-width="26"/><polygon points="${arrowPts(m)}" fill="${COL[K.c]}" stroke="${on?'#b8891a':'rgba(0,0,0,.25)'}" stroke-width="${on?2.5:.8}" stroke-linejoin="round"/></g>`;
+    h+=`<g class="grab" data-id="${m.id}"><line x1="${X(m.x)}" y1="${Y(m.y)}" x2="${X(t[0])}" y2="${Y(t[1])}" stroke="transparent" stroke-width="26"/><polygon points="${arrowPts(m)}" fill="${COL[K.c]}" stroke="${on?'#b8891a':'rgba(0,0,0,.25)'}" stroke-width="${on?2.5:.8}" stroke-linejoin="round"/>${nameOn(m,K)}</g>`;
     if(on)h+=`<circle class="grab" data-id="${m.id}" data-h="1" cx="${X(t[0])}" cy="${Y(t[1])}" r="13" fill="rgba(184,137,26,.18)" stroke="#b8891a" stroke-width="2.5"/><circle cx="${X(m.x)}" cy="${Y(m.y)}" r="3" fill="#fff" stroke="#b8891a" stroke-width="1.5"/>`;
   }
   if(drag&&drag.t==='new'&&drag.cur)h+=`<line x1="${X(drag.p0[0])}" y1="${Y(drag.p0[1])}" x2="${X(drag.cur[0])}" y2="${Y(drag.cur[1])}" stroke="#16263d" stroke-width="2.5" stroke-dasharray="7 4"/>`;
