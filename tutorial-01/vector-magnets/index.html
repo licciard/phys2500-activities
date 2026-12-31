@@ -420,11 +420,22 @@ function drawGrid(){
   gGrid.innerHTML=h;
   svg.style.width=(S.zoom*100)+'%';
 }
-function outline(L){   // local points: tail point at (0,0), tip at (L,0)
-  const big=L>=2-1e-9, d2=big?.76:.46, d1=big?.68:.40, hw=big?.44:.28, s=big?.18:.16, r=big?.06:.056, p=[];
+function fillet(P,A,B,rad,n=6){   // arc of radius rad that rounds the corner P between its neighbours A and B
+  let ax=A[0]-P[0],ay=A[1]-P[1],bx=B[0]-P[0],by=B[1]-P[1];const la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);
+  ax/=la;ay/=la;bx/=lb;by/=lb;
+  const h=Math.acos(Math.max(-1,Math.min(1,ax*bx+ay*by)))/2,t=rad/Math.tan(h),lm=Math.hypot(ax+bx,ay+by),
+    C=[P[0]+(ax+bx)/lm*rad/Math.sin(h),P[1]+(ay+by)/lm*rad/Math.sin(h)],
+    a1=Math.atan2(P[1]+ay*t-C[1],P[0]+ax*t-C[0]),a2=Math.atan2(P[1]+by*t-C[1],P[0]+bx*t-C[0]),
+    d=((a2-a1+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,o=[];
+  for(let i=0;i<=n;i++)o.push([C[0]+rad*Math.cos(a1+d*i/n),C[1]+rad*Math.sin(a1+d*i/n)]);
+  return o;
+}
+function outline(L){   // local points: tail point at (0,0), tip at (L,0); the printed kit's outline, in grid units
+  const big=L>=2-1e-9, d2=big?.76:.46, d1=big?.68:.40, hw=big?.44:.28, s=big?.18:.16, r=big?.06:.056, rt=big?.06:.048, rb=big?.04:.024, p=[];
   for(const a of [90,60,30,0,-30,-60,-90]){const t=a*Math.PI/180;p.push([r-r*Math.cos(t),-r*Math.sin(t)])}   // rounded tail
-  p.push([L-d1,s],[L-d2,hw],[L,0],[L-d2,-hw],[L-d1,-s]);                                                // shaft widens to a broad head
-  return p;
+  let e=0;for(let i=0;i<6;i++)e=rt*(1/Math.sin(Math.atan(hw/(d2+e)))-1);                                // the rounded tip ends at L
+  const N1=[L-d1,s],B1=[L-d2,hw],T=[L+e,0],B2=[L-d2,-hw],N2=[L-d1,-s];
+  return p.concat([N1],fillet(B1,N1,T,rb),fillet(T,B1,B2,rt),fillet(B2,T,N2,rb),[N2]);                  // broad head, corners rounded
 }
 function arrowPts(m){
   const c=Math.cos(m.a),s=Math.sin(m.a);
