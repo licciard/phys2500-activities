@@ -13,7 +13,8 @@ activities inside. Site: https://licciard.github.io/phys2500-activities/
 |---|---|
 | `lecture-01/canadarm-mission/` | Canadarm Mission (`index.html` + `fonts/`, the slides' typeface with its licence; keep them together) |
 | `lecture-02/helix-lab/` | Helix Lab |
-| `tutorial-01/vector-magnets/` | Vector Magnets, **version 3 (working copy)**, both boards: `#cartesian` for Tutorial 1, `#polar` for Tutorial 2. Rebuilt for version 3 on 2026-12-30: Week 1 has M1 The hexagon (on the hexagon mat), M2 The antenna frame, M3 Docking approach, M4 Solar panel and E1 to E4; Week 2 has P1 to P3 and E5 to E7. The arrows have the outline of the printed kit (rounded tail, broad head). Progress saved by the older page is not carried over. |
+| `tutorial-01/vector-magnets/` | Vector Magnets, **version 4 (working copy)**, both boards: `#cartesian` for Tutorial 1, `#polar` for Tutorial 2. Same missions as version 3 (Week 1: M1 The hexagon, M2 The antenna frame, M3 Docking approach, M4 Solar panel, E1 to E4; Week 2: P1 to P3, E5 to E7). New in version 4: the arrows have a rounded tip and rounded barb corners, as on the printed kit. Progress saved in version 3 is copied over the first time. |
+| `tutorial-01/vector-magnets/v3/` | Vector Magnets, **version 3, frozen 2026-12-31** (the file as it was at commit `a5498da`; only its title and header were changed to say it is frozen). Do not edit. It keeps its own saved progress. |
 | `tutorial-01/vector-magnets/v2/` | Vector Magnets, **version 2, frozen 2026-12-30** (the file as it was at commit `0073d63`; only its title and header were changed to say it is frozen). Do not edit. It keeps its own saved progress. |
 | `tutorial-01/vector-magnets/v1/` | Vector Magnets, **version 1, frozen 2026-12-28** (the file as it was at commit `263757f`). Do not edit. It keeps its own saved progress. |
 | `tutorial-02/` | page only, opens Vector Magnets at `#polar` |
